@@ -1,0 +1,7 @@
+stim>=1.15
+pymatching>=2.2
+torch>=2.2
+scikit-learn>=1.4
+numpy>=1.26
+matplotlib>=3.8
+joblib

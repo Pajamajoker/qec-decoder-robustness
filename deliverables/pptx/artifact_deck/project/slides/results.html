@@ -1,0 +1,7 @@
+<section id="results">
+<p class="eyebrow">Result 1 · Accuracy</p>
+<h2>Error rate of every model, at every setting</h2>
+<img src="/_blob/876838381baa576e21598809889b13d2" alt="Error rate vs noise level for all models: on the small chip the MLP and CNN are below MWPM; on the bigger chip MWPM is lowest; always-0 and logistic regression are far above" style="width:1500px; height:656px; object-fit:contain; align-self:center">
+<p class="source">How to read: x-axis = noise level p · y-axis = error rate on 1M test rows (fraction of wrong predictions, log scale, lower is better) · left: small chip, right: bigger chip</p>
+<aside>About 25 seconds. This is the main plot. Each line is one model, and lower is better. The grey lines at the top are always-0 and logistic regression: they are far worse than everyone else. On the left, the small chip, our MLP and CNN in orange and green sit just below MWPM in blue. On the right, the bigger chip, MWPM in blue is the lowest. The next slide puts numbers on this.</aside>
+</section>

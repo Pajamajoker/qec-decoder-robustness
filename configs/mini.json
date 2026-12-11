@@ -1,0 +1,83 @@
+{
+  "name": "mini",
+  "seed": 0,
+  "threads": 8,
+  "distances": [
+    3,
+    5
+  ],
+  "noise": [
+    0.003,
+    0.005,
+    0.008
+  ],
+  "n_train": 50000,
+  "n_val": 10000,
+  "n_test": 50000,
+  "models": [
+    "mlp",
+    "cnn"
+  ],
+  "logreg": {
+    "C": 1.0,
+    "max_train": 50000
+  },
+  "mlp": {
+    "hidden": {
+      "3": 128,
+      "5": 256
+    },
+    "depth": 3,
+    "dropout": 0.1
+  },
+  "cnn": {
+    "channels": [
+      16,
+      32
+    ],
+    "hidden": 128,
+    "dropout": 0.1
+  },
+  "train": {
+    "epochs": 10,
+    "batch": 512,
+    "lr": 0.001,
+    "weight_decay": 1e-05,
+    "patience": 3,
+    "pos_weight": 1.0
+  },
+  "augment": {
+    "enabled": true
+  },
+  "capacity": {
+    "p": 0.005,
+    "hidden": [
+      16,
+      64,
+      256
+    ],
+    "depth": 3,
+    "dropout": 0.0
+  },
+  "attack": {
+    "p": 0.005,
+    "n_samples": 200,
+    "k_max": 3,
+    "chunk": 16
+  },
+  "datasize": {
+    "distances": [
+      5
+    ],
+    "p": 0.005,
+    "sizes": [
+      10000,
+      25000,
+      50000
+    ],
+    "kinds": [
+      "mlp",
+      "cnn"
+    ]
+  }
+}

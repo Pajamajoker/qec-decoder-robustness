@@ -1,0 +1,30 @@
+=== final :: train, seeds, eval, attack, plots :: 2026-12-04 19:31 :: device=cuda
+[train]
+    cnn d=5 p0.008 (1,798,561 params) epochs=36/60 TIME CAP best_val_loss=0.1747 val_LER=0.0731 (398s)
+[train] done in 403s
+[seeds]
+    seeds d=5 p=0.005 mlp: 0.02059 +/- 0.00048 (MWPM 0.01418)
+    cnn d=5 p0.005_s2 (1,798,561 params) epochs=36/60 converged best_val_loss=0.0501 val_LER=0.0172 (396s)
+    seeds d=5 p=0.005 cnn: 0.01803 +/- 0.00196 (MWPM 0.01418)
+[seeds] done in 410s
+[eval]
+    eval d=5: 45 rows so far
+[eval] done in 68s
+[attack]
+    attack d=5: 1677 fault mechanisms, 1000 samples, k<= 3
+      whitebox MLP p0.005: LER k=0..3 = 0.027 0.621 0.991 1.000 (1s)
+      whitebox MLP aug: LER k=0..3 = 0.026 0.621 0.973 1.000 (1s)
+      whitebox CNN p0.005: LER k=0..3 = 0.021 0.610 0.996 1.000 (17s)
+      whitebox CNN aug: LER k=0..3 = 0.027 0.598 0.965 1.000 (13s)
+      whitebox MWPM (exhaustive k=1): LER 0.022 -> 0.441 (5s)
+[attack] done in 39s
+[plots]
+    wrote final\figures\ler_vs_noise.png
+    wrote final\figures\noise_drift.png
+    wrote final\figures\attack.png
+    wrote final\figures\tuning.png
+    wrote final\figures\seeds.png
+    wrote final\figures\training_curves.png
+    wrote final\figures\latency.png
+[plots] done in 2s
+=== total 922s

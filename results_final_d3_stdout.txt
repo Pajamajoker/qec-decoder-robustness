@@ -1,0 +1,50 @@
+=== final :: eval, attack, plots, seeds, plots :: 2026-12-02 23:37 :: device=cuda
+[eval]
+    eval d=3: 45 rows so far
+[eval] done in 16s
+[attack]
+    attack d=3: 219 fault mechanisms, 2000 samples, k<= 3
+      whitebox MLP p0.005: LER k=0..3 = 0.013 0.494 1.000 1.000 (0s)
+      whitebox MLP aug: LER k=0..3 = 0.014 0.489 1.000 1.000 (0s)
+      whitebox CNN p0.005: LER k=0..3 = 0.013 0.494 1.000 1.000 (2s)
+      whitebox CNN aug: LER k=0..3 = 0.013 0.474 1.000 1.000 (1s)
+      whitebox MWPM (exhaustive k=1): LER 0.018 -> 0.419 (0s)
+[attack] done in 4s
+[plots]
+    wrote final\figures\ler_vs_noise.png
+    wrote final\figures\noise_drift.png
+    wrote final\figures\attack.png
+    wrote final\figures\tuning.png
+    wrote final\figures\training_curves.png
+    wrote final\figures\latency.png
+[plots] done in 2s
+[seeds]
+    mlp d=3 p0.003_s1 (138,241 params) epochs=26/60 converged best_val_loss=0.0189 val_LER=0.0055 (85s)
+    mlp d=3 p0.003_s2 (138,241 params) epochs=25/60 converged best_val_loss=0.0190 val_LER=0.0055 (73s)
+    seeds d=3 p=0.003 mlp: 0.00591 +/- 0.00002 (MWPM 0.00663)
+    cnn d=3 p0.003_s1 (553,377 params) epochs=20/60 converged best_val_loss=0.0199 val_LER=0.0059 (76s)
+    cnn d=3 p0.003_s2 (553,377 params) epochs=22/60 converged best_val_loss=0.0192 val_LER=0.0056 (83s)
+    seeds d=3 p=0.003 cnn: 0.00605 +/- 0.00011 (MWPM 0.00663)
+    mlp d=3 p0.005_s1 (138,241 params) epochs=31/60 converged best_val_loss=0.0477 val_LER=0.0154 (89s)
+    mlp d=3 p0.005_s2 (138,241 params) epochs=21/60 converged best_val_loss=0.0476 val_LER=0.0152 (65s)
+    seeds d=3 p=0.005 mlp: 0.01579 +/- 0.00009 (MWPM 0.01752)
+    cnn d=3 p0.005_s1 (553,377 params) epochs=20/60 converged best_val_loss=0.0479 val_LER=0.0151 (76s)
+    cnn d=3 p0.005_s2 (553,377 params) epochs=21/60 converged best_val_loss=0.0482 val_LER=0.0151 (80s)
+    seeds d=3 p=0.005 cnn: 0.01582 +/- 0.00016 (MWPM 0.01752)
+    mlp d=3 p0.008_s1 (138,241 params) epochs=21/60 converged best_val_loss=0.1036 val_LER=0.0365 (60s)
+    mlp d=3 p0.008_s2 (138,241 params) epochs=23/60 converged best_val_loss=0.1037 val_LER=0.0366 (70s)
+    seeds d=3 p=0.008 mlp: 0.03684 +/- 0.00013 (MWPM 0.04052)
+    cnn d=3 p0.008_s1 (553,377 params) epochs=23/60 converged best_val_loss=0.1050 val_LER=0.0368 (90s)
+    cnn d=3 p0.008_s2 (553,377 params) epochs=21/60 converged best_val_loss=0.1048 val_LER=0.0369 (84s)
+    seeds d=3 p=0.008 cnn: 0.03723 +/- 0.00019 (MWPM 0.04052)
+[seeds] done in 944s
+[plots]
+    wrote final\figures\ler_vs_noise.png
+    wrote final\figures\noise_drift.png
+    wrote final\figures\attack.png
+    wrote final\figures\tuning.png
+    wrote final\figures\seeds.png
+    wrote final\figures\training_curves.png
+    wrote final\figures\latency.png
+[plots] done in 2s
+=== total 967s

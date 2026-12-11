@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learned QEC decoders vs MWPM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@500;700&family=Inter:wght@400;600;700&display=swap">
+<style>
+/*
+VOICE: a clear lecture-hall explainer, calm and exact; few words, one idea per slide.
+IDEA: a chalk-talk that builds itself; each Next press adds one piece of the drawing.
+PICTURE: qubits as round tokens, check bits as purple squares, errors in red; results as the real Python plots.
+COLOUR and TYPE: warm white stage, navy ink, purple for check bits, red for errors, plot colours for models (MWPM blue, MLP orange, CNN green); Source Serif 4 titles, Inter text.
+LAYOUT: fixed 16:9 stage scaled to the window; title top-left, one large visual, short caption.
+*/
+:root{color-scheme:light;--bg:#FBFBF8;--ink:#1B2540;--txt:#2A2F3A;--mut:#6B7080;--acc:#6C4AB6;--soft:#EEE9F8;--card:#F1F2F6;--err:#D7263D;--ok:#138A60;--mw:#2A78D6;--mlp:#D9561F;--cnn:#138A60}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1E2029;overflow:hidden;font-family:Inter,Arial,sans-serif}
+#stage{position:absolute;left:0;top:0;width:1600px;height:900px;background:var(--bg);color:var(--txt);transform-origin:0 0;overflow:hidden;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+section{position:absolute;inset:0;padding:64px 88px 70px;display:none;flex-direction:column}
+section.cur{display:flex;animation:in .35s ease-out}
+@keyframes in{from{opacity:0}}
+section.dark{background:var(--ink);color:#E6E8F2}
+.eb{font-size:20px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin:0 0 10px}
+.dark .eb{color:#B9A6EE}
+h1{font-family:'Source Serif 4',Georgia,serif;font-size:76px;line-height:1.06;color:#FBFBF8;margin:0 0 28px;max-width:1300px}
+h2{font-family:'Source Serif 4',Georgia,serif;font-size:50px;line-height:1.1;color:var(--ink);margin:0 0 30px}
+.dark h2{color:#FBFBF8}
+p{margin:0;font-size:28px;line-height:1.4}
+.cap{font-size:30px;line-height:1.4;color:var(--txt);text-align:center}
+.mut{color:var(--mut)}
+.small{font-size:22px;color:var(--mut)}
+.foot{position:absolute;left:88px;right:88px;bottom:26px;font-size:19px;color:var(--mut)}
+.dark .foot{color:#9EA3BF}
+b{color:var(--ink)}.dark b{color:#fff}
+.acc{color:var(--acc)}.red{color:var(--err)}.grn{color:var(--ok)}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px}
+.row{display:flex;align-items:center;justify-content:center;gap:28px}
+/* steps */
+[data-s]{opacity:0;transform:translateY(14px);transition:opacity .45s ease,transform .45s ease}
+[data-s].on{opacity:1;transform:none}
+[data-out]{transition:opacity .4s ease}
+[data-out].gone{opacity:0}
+.hl{transition:box-shadow .4s,background .4s}
+/* qubit tokens */
+.q{width:96px;height:96px;border-radius:50%;background:#fff;border:4px solid var(--ink);display:grid;place-items:center;font:700 44px/1 Inter,sans-serif;color:var(--ink);flex:none}
+.q.e{border-color:var(--err);color:#fff;background:var(--err)}
+.q.h{background:var(--ink);color:#C9CCE0}
+.q.sm{width:58px;height:58px;font-size:28px;border-width:3px}
+.cb{width:66px;height:66px;border-radius:12px;border:3px solid #C9CCE0;background:#fff;display:grid;place-items:center;font:700 32px/1 Inter,sans-serif;color:var(--mut);flex:none}
+.cb.on1{background:var(--acc);border-color:var(--acc);color:#fff}
+.cb.sm{width:46px;height:46px;font-size:24px;border-radius:9px}
+.cell{position:relative;width:96px;height:96px;flex:none}
+.cell>*{position:absolute;inset:0}
+.cell.sm{width:58px;height:58px}
+.cellc{position:relative;width:46px;height:46px;flex:none}
+.arrowR{font-size:56px;color:var(--acc);line-height:1}
+.pill{display:inline-block;padding:10px 22px;border-radius:999px;background:var(--soft);color:var(--acc);font-weight:700;font-size:26px}
+.card{background:var(--card);border-radius:20px;padding:26px 30px}
+.card h3{font-family:'Source Serif 4',Georgia,serif;font-size:32px;color:var(--ink);margin:0 0 10px}
+.card p{font-size:25px}
+.box{border-radius:22px;padding:28px 34px;text-align:center}
+.big{font-family:'Source Serif 4',Georgia,serif;font-size:84px;font-weight:700;line-height:1}
+img.plot{display:block;object-fit:contain}
+.tag{position:absolute;padding:10px 20px;border-radius:12px;font-weight:700;font-size:26px;color:#fff}
+table{border-collapse:collapse;font-size:26px}
+th{background:var(--ink);color:#fff;font-weight:600;padding:12px 22px}
+td{padding:12px 22px;text-align:center;border-bottom:1px solid #DDDFE7}
+td:first-child,th:first-child{text-align:left;font-weight:700}
+.best{color:var(--ok);font-weight:700}
+/* bars */
+.bars{display:flex;flex-direction:column;gap:18px;width:100%}
+.br{display:grid;grid-template-columns:240px 1fr;align-items:center;gap:20px;font-size:26px}
+.bt{height:54px;border-radius:0 10px 10px 0;display:flex;align-items:center;padding-left:16px;color:#fff;font-weight:700;font-size:24px;white-space:nowrap;transform-origin:left;transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .4s}
+[data-s] .bt,.bt[data-s]{transform:scaleX(0)}
+.on .bt,.bt.on{transform:scaleX(1)}
+/* loop picture */
+.node{border-radius:24px;padding:34px 40px;width:430px;text-align:center}
+.flow{position:relative;height:12px;width:300px;background:linear-gradient(90deg,var(--acc) 50%,transparent 0) 0 0/36px 12px;border-radius:6px;animation:dash 1s linear infinite}
+@keyframes dash{to{background-position:36px 0}}
+/* cnn filter */
+.grid{position:relative;display:grid;grid-template-columns:repeat(8,44px);gap:4px}
+.grid i{width:44px;height:44px;border-radius:6px;background:#E4E6EE}
+.grid i.o{background:var(--acc)}
+.win{position:absolute;left:-4px;top:-4px;width:148px;height:148px;border:5px solid var(--cnn);border-radius:10px;animation:slide 6s steps(1) infinite}
+@keyframes slide{0%{transform:translate(0,0)}16%{transform:translate(96px,0)}33%{transform:translate(192px,0)}50%{transform:translate(240px,96px)}66%{transform:translate(144px,96px)}83%{transform:translate(48px,96px)}}
+.dots{display:grid;gap:4px}
+.dots i{width:22px;height:22px;border-radius:5px;background:#E4E6EE}
+.dots i.r{background:var(--err)}
+.qg{display:grid;gap:16px}
+.qg i{width:30px;height:30px;border-radius:50%;border:3px solid var(--ink);background:#fff}
+.hrow{display:flex;gap:40px;align-items:flex-end}
+.br.hb{grid-template-columns:110px 1fr}
+table.mt{font-size:23px;flex:none;margin-bottom:4px}
+table.mt th{padding:8px 16px}table.mt td{padding:8px 16px}
+table.bk{font-size:22px}table.bk th,table.bk td{padding:8px 14px}
+.lb{width:110px;height:110px;border-radius:22px;background:var(--ink);color:#fff;display:grid;place-items:center;font:700 54px/1 'Source Serif 4',Georgia,serif;flex:none}
+.lb.sm{width:56px;height:56px;border-radius:12px;font-size:30px}
+.lb.bad{background:var(--err)}
+.dlab{position:absolute;margin:0;font-size:22px;color:var(--mut);text-align:center}
+.arr{position:absolute;margin:0;font-size:50px;color:var(--acc);text-align:center;line-height:1}
+.story{flex:1;display:flex;flex-direction:column;align-items:center;gap:16px}
+.story p{font-size:27px}
+.find{display:flex;gap:26px;align-items:flex-start;margin-bottom:26px}
+.num{width:54px;height:54px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;font-size:26px;display:grid;place-items:center;flex:none}
+.find h3{margin:0 0 4px;font-size:32px;color:#fff}
+.find p{font-size:25px;color:#C9CCE0}
+/* chrome */
+#ui{position:fixed;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;justify-content:center;gap:12px;color:#C9CCE0;font-size:15px}
+#ui button{height:40px;min-width:44px;padding:0 18px;border-radius:10px;border:1px solid #3A3D4A;background:#2A2D38;color:#fff;font:600 15px Inter,sans-serif;cursor:pointer}
+#ui button:focus-visible{outline:3px solid #B9A6EE}
+#prog{position:fixed;left:0;top:0;height:4px;background:var(--acc);transition:width .3s}
+#notes{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);width:min(900px,92vw);max-height:40vh;overflow:auto;background:#fff;color:#222;padding:16px 20px;border-radius:12px;font-size:16px;line-height:1.5;display:none;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#notes.show{display:block}
+aside{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+<div id="stage">
+<!-- 1 -->
+<section class="dark" style="justify-content:center">
+<p class="eb">ML final project</p>
+<h1>Can a neural network correct quantum computer errors better than the standard algorithm?</h1>
+<p style="font-size:30px;color:#C9CCE0;max-width:1200px">Error correction as binary classification: MLP and CNN vs MWPM.</p>
+<p class="foot">Prathmesh Joshi · CISC 5800 Machine Learning · December 2026</p>
+<aside>About 10 seconds. Quantum computers make lots of errors. Today a classical algorithm corrects them. Can a neural network do it better?</aside>
+</section>
+
+<!-- 2 background in one -->
+<section>
+<p class="eb">The problem</p>
+<h2>Quantum chips make errors; we predict them</h2>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:34px">
+<div style="position:relative;width:1424px;height:270px;flex:none">
+<div class="lb" style="position:absolute;left:0;top:0">0</div>
+<p class="dlab" style="left:-20px;top:122px;width:150px">stored bit</p>
+<p class="arr" style="left:128px;top:28px;width:100px">→</p>
+<p class="dlab" style="left:118px;top:82px;width:120px">store ×5</p>
+<div style="position:absolute;left:250px;top:7px;width:616px;height:96px">
+<div class="q" style="position:absolute;left:0">0</div><div class="q" style="position:absolute;left:130px">0</div><div class="q" style="position:absolute;left:260px">0</div><div class="q" style="position:absolute;left:390px">0</div><div class="q" style="position:absolute;left:520px">0</div>
+<div class="q e" data-s="1" style="position:absolute;left:130px">1</div>
+</div>
+<p class="dlab red" data-s="1" style="left:328px;top:112px;width:200px;font-weight:700">noise flips a copy</p>
+<div data-s="2" style="position:absolute;left:250px;top:168px;width:616px;height:66px">
+<div class="cb on1" style="position:absolute;left:80px">1</div><div class="cb on1" style="position:absolute;left:210px">1</div><div class="cb" style="position:absolute;left:340px">0</div><div class="cb" style="position:absolute;left:470px">0</div>
+</div>
+<p data-s="2" style="position:absolute;left:900px;top:160px;width:520px;font-size:24px"><b class="acc">x = check bits</b>: XOR of neighbours, like ECC parity. Reading the copies would destroy them, so x is all we see.</p>
+<p class="arr" data-s="4" style="left:888px;top:28px;width:100px">→</p>
+<p class="dlab" data-s="4" style="left:868px;top:82px;width:140px">read at end<br>(majority)</p>
+<div class="lb" data-s="4" style="position:absolute;left:1010px;top:0">0</div>
+<p class="dlab" data-s="4" style="left:1140px;top:22px;width:280px;text-align:left;font-size:25px"><b class="grn">read-out ⊕ y = 0</b><br>matches the stored bit</p>
+</div>
+<div class="row" data-s="3" style="gap:30px;justify-content:flex-start">
+<div class="box" style="background:var(--ink);padding:12px 34px"><p style="color:#fff;font-size:38px;font-weight:700">y = 0</p></div>
+<p><b>Decoder sees only x</b> and predicts y: did the errors flip the stored bit? Here, no.<br><span class="mut" style="font-size:24px">If y = 1, we flip the read-out back.</span></p>
+</div>
+</div>
+<p class="pill" data-s="5" style="align-self:center;font-size:28px">Binary classification: x (24 or 120 check bits on a real chip) → y ∈ {0, 1}</p>
+<aside>About 40 seconds. We want to protect one bit. The chip stores it as five copies. Noise flips some copies, and we cannot simply look at them, because reading a qubit destroys it. What we can read are check bits, the XOR of neighbouring copies, like parity bits in ECC memory. That is our input x. From x alone, the decoder predicts y: did the errors flip the stored bit? Here, no, so y = 0. At the end we read the bit back by majority vote and apply the fix: read-out XOR y. Here that gives 0, which matches the stored bit. So the decoder is a binary classifier from x to y. In simulation we know the stored bit, so we know the true y for every example; those are our training labels. On real chips x has 24 or 120 bits, and a simulator gives us millions of labelled examples.</aside>
+</section>
+
+<!-- 2b two stories -->
+<section>
+<p class="eb">The problem · Why classification?</p>
+<h2>Same check bits, two possible stories</h2>
+<div class="row" style="gap:18px;justify-content:flex-start;margin-bottom:16px">
+<div class="lb sm">0</div><p>Stored bit 0, kept as 0 0 0 0 0. Noise hits it. Two stories fit what we see:</p>
+</div>
+<div class="row" style="gap:36px;align-items:stretch">
+<div class="card story">
+<h3>Story A: 2 flips · chance ≈ p²</h3>
+<div style="position:relative;width:362px;height:58px">
+<div class="q sm" style="position:absolute;left:0">0</div><div class="q sm" style="position:absolute;left:76px">0</div><div class="q sm" style="position:absolute;left:152px">0</div><div class="q sm e" style="position:absolute;left:228px">1</div><div class="q sm e" style="position:absolute;left:304px">1</div>
+</div>
+<div style="position:relative;width:362px;height:46px">
+<div class="cb sm" style="position:absolute;left:44px">0</div><div class="cb sm" style="position:absolute;left:120px">0</div><div class="cb sm on1" style="position:absolute;left:196px">1</div><div class="cb sm" style="position:absolute;left:272px">0</div>
+</div>
+<div class="row" style="gap:16px"><div class="lb sm">0</div><p><b class="grn">read-out 0: correct</b> → <b>y = 0</b></p></div>
+</div>
+<div class="card story" data-s="1">
+<h3>Story B: 3 flips · chance ≈ p³</h3>
+<div style="position:relative;width:362px;height:58px">
+<div class="q sm e" style="position:absolute;left:0">1</div><div class="q sm e" style="position:absolute;left:76px">1</div><div class="q sm e" style="position:absolute;left:152px">1</div><div class="q sm" style="position:absolute;left:228px">0</div><div class="q sm" style="position:absolute;left:304px">0</div>
+</div>
+<div style="position:relative;width:362px;height:46px">
+<div class="cb sm" style="position:absolute;left:44px">0</div><div class="cb sm" style="position:absolute;left:120px">0</div><div class="cb sm on1" style="position:absolute;left:196px">1</div><div class="cb sm" style="position:absolute;left:272px">0</div>
+</div>
+<div class="row" style="gap:16px"><div class="lb sm bad">1</div><p><b class="red">read-out 1: wrong</b> → <b>y = 1</b> (flip back)</p></div>
+</div>
+</div>
+<p class="cap" data-s="2" style="margin-top:20px"><b class="acc">Same x</b>: the check bits can’t tell these apart.<br>The decoder must bet on the likelier story, and <b>that bet is y</b>.</p>
+<div class="row" data-s="3" style="gap:24px;margin-top:16px">
+<p class="pill" style="background:#E4EEFA;color:#1F5FAF;font-size:25px">MWPM: fewest errors wins</p>
+<p class="pill" style="background:#E3F3EC;color:#0F6E4C;font-size:25px">Network: learns which story is likelier on this chip</p>
+</div>
+<p class="small" data-s="3" style="text-align:center;margin-top:10px">So it can beat the fixed rule, but must re-learn when the noise changes (Result 2).</p>
+<aside>About 25 seconds. Why is this a decision at all? These two stories give exactly the same check bits. In story A two copies flipped, the majority is still 0, and the read-out is correct. In story B three flipped, the majority is now 1, and the read-out is wrong. The check bits cannot tell them apart, so the decoder has to bet on the likelier story, and that bet is y. Two errors are far likelier than three, so here we bet y = 0. MWPM always bets on the fewest errors. Our networks learn the odds from data, which is why they can beat that fixed rule, and also why they suffer when the noise changes.</aside>
+</section>
+
+<!-- 3 setup -->
+<section>
+<p class="eb">Setup</p>
+<h2>Data, baselines and our models</h2>
+<div class="row" style="gap:26px;align-items:stretch;padding:4px 0 10px;margin-top:20px">
+<div class="card" style="flex:1;display:flex;flex-direction:column;gap:16px">
+<h3>Data</h3>
+<p>Simulated with Stim: exact labels for free.</p>
+<p><b>2 chip sizes</b> (24 / 120 bits) × <b>3 noise levels</b> (0.3–0.8%)</p>
+<div style="display:flex;height:46px;border-radius:10px;overflow:hidden;font-weight:700;font-size:19px;color:#fff;margin-top:6px">
+<div style="flex:62;background:var(--acc);display:grid;place-items:center">Train 1–2M</div><div style="flex:6;background:#9C86D6"></div><div style="flex:32;background:var(--ink);display:grid;place-items:center">Test 1M</div></div>
+<p class="mut" style="font-size:23px">Only 7–31% of rows have y = 1, so we also check F1.</p>
+</div>
+<div class="card" data-s="1" style="flex:1;display:flex;flex-direction:column;gap:12px">
+<h3>Baselines</h3>
+<p><b>Always-0</b>: majority class</p>
+<div style="display:flex;gap:14px;align-items:center">
+<p style="flex:1;font-size:24px"><b>Logistic regression</b>: one straight line. The label is XOR-like, so it <b>fails</b> (and it did). No line splits the 1s from the 0s →</p>
+<svg width="190" height="170" viewBox="0 0 190 170" aria-label="XOR: points (0,0) and (1,1) are class 0, (0,1) and (1,0) are class 1; no straight line separates them" style="flex:none;width:170px;height:150px">
+<line x1="28" y1="146" x2="182" y2="146" stroke="#6B7080" stroke-width="2"/><line x1="28" y1="146" x2="28" y2="10" stroke="#6B7080" stroke-width="2"/>
+<text x="176" y="164" font-size="15" fill="#6B7080">x₁</text><text x="6" y="18" font-size="15" fill="#6B7080">x₂</text>
+<line x1="34" y1="166" x2="186" y2="20" stroke="#6C4AB6" stroke-width="3" stroke-dasharray="7 6"/>
+<circle cx="56" cy="124" r="15" fill="#fff" stroke="#1B2540" stroke-width="3"/><text x="56" y="130" text-anchor="middle" font-size="16" font-weight="700" fill="#1B2540">0</text>
+<circle cx="154" cy="34" r="15" fill="#fff" stroke="#1B2540" stroke-width="3"/><text x="154" y="40" text-anchor="middle" font-size="16" font-weight="700" fill="#1B2540">0</text>
+<circle cx="56" cy="34" r="15" fill="#D7263D"/><text x="56" y="40" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">1</text>
+<circle cx="154" cy="124" r="15" fill="#D7263D"/><text x="154" y="130" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">1</text>
+</svg>
+</div>
+<p style="border:3px solid var(--mw);border-radius:14px;padding:10px 16px;background:#fff;font-size:24px"><b style="color:var(--mw)">MWPM</b>: standard algorithm, picks the fewest errors that explain x. <b>The one to beat.</b></p>
+</div>
+<div class="card" data-s="2" style="flex:1;display:flex;flex-direction:column;gap:16px">
+<h3>Our models</h3>
+<p><b style="color:var(--mlp)">MLP</b>: 3 hidden ReLU layers</p>
+<p><b style="color:var(--cnn)">3D CNN</b>: check bits on a grid; a small sliding filter finds local error patterns</p>
+<div class="grid" id="cnn" style="align-self:center;transform:scale(.8);transform-origin:top center"><div class="win"></div></div>
+</div>
+</div>
+<aside>About 40 seconds. The data comes from a simulator, so labels are exact: two chip sizes, three noise levels, one to two million training rows and a million held-out test rows. Flips are rare, so we also check F1. Baselines: always zero; logistic regression, which draws one straight line and so cannot learn an XOR-like label, and indeed it failed; and MWPM, the standard algorithm, which picks the smallest set of errors explaining the check bits. Our models: an MLP and a 3D CNN, which slides a small filter over the grid of check bits, like an image CNN.</aside>
+</section>
+
+<!-- 3b training -->
+<section>
+<p class="eb">Training</p>
+<h2>How we trained the networks</h2>
+<div class="row" style="flex:1;gap:40px;align-items:center">
+<div style="display:flex;flex-direction:column;gap:14px;width:500px">
+<p style="font-size:24px"><b>Loss:</b> binary cross-entropy (for probabilities)</p>
+<p style="font-size:24px"><b>Optimiser:</b> Adam, batch 1024</p>
+<p style="font-size:24px"><b>Schedule:</b> halve learning rate when stuck</p>
+<p style="font-size:24px"><b>Regularisation:</b> dropout, weight decay (L2), early stopping (keep the best epoch)</p>
+<p style="font-size:24px"><b>Tuning:</b> grid search on validation only</p>
+
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:10px" data-s="1">
+<img class="plot" src="fig/loss_curves.png" alt="Training and validation loss vs epoch for MLP and CNN on the small (d = 3) and bigger (d = 5) chip; all stop early between 25 and 45 epochs" style="width:880px;height:583px">
+<p class="small" data-s="2" style="font-size:22px"><b style="color:var(--ink)">Takeaway:</b> curves fall and stay close → no strong overfitting; stops in 25–45 epochs</p>
+</div>
+</div>
+<aside>About 30 seconds. Standard supervised training. Binary cross-entropy is the usual loss for a yes/no probability. Adam is the optimiser, and we halve the learning rate when validation loss stops improving. For regularisation we use dropout, a small weight decay, and early stopping, which ends training when validation loss stops getting better and keeps the best weights. Hyperparameters come from a grid search on the validation set, never the test set. In the plots: top row is the small chip, bottom row the bigger chip; dashed is training loss, solid is validation loss, the dotted vertical lines are where the learning rate was halved, and the dot is the epoch we kept. The two curves stay close, so the models are not badly overfitting.</aside>
+</section>
+
+<!-- 4 main plot -->
+<section>
+<p class="eb">Result 1 · Accuracy</p>
+<h2>Error rate of every model (lower is better)</h2>
+<div style="position:relative;flex:1;display:flex;justify-content:center">
+<img class="plot" src="fig/ler_vs_noise.png" alt="Error rate vs noise level: on the small chip MLP and CNN below MWPM; on the bigger chip MWPM is lowest; always-0 and logistic regression far above" style="width:1420px;height:621px">
+<div class="tag" data-s="1" style="left:150px;top:0;background:var(--ok)">Small chip: networks below MWPM</div>
+<div class="tag" data-s="2" style="left:930px;top:0;background:var(--mw)">Bigger chip: MWPM lowest</div>
+</div>
+<p class="foot">1M test rows per point · log scale · grey = always-0 and logistic regression (far worse)</p>
+<aside>About 30 seconds. Lower is better. The grey lines are the weak baselines; logistic regression is no better than always zero, as expected. On the small chip our networks are below MWPM at every noise level. On the bigger chip MWPM is lowest.</aside>
+</section>
+
+<!-- 5 headline -->
+<section>
+<p class="eb">Result 1 · Accuracy</p>
+<h2>Small chip: we win. Bigger chip: MWPM still wins.</h2>
+<div class="center" style="align-items:stretch;gap:30px">
+<div class="hrow">
+<div style="flex:1"><p style="margin-bottom:12px"><b>Small chip</b> (p = 0.5%)</p>
+<div class="bars">
+<div class="br hb"><span>MWPM</span><div class="bt" style="width:583px;background:var(--mw)">1.75%</div></div>
+<div class="br hb"><span>CNN</span><div class="bt" style="width:523px;background:var(--cnn)">1.57% · 10% fewer mistakes</div></div>
+</div></div>
+<table class="mt"><tr><th></th><th>False +</th><th>False −</th><th>F1</th></tr>
+<tr><td>MWPM</td><td>7,436</td><td>10,086</td><td>0.915</td></tr>
+<tr><td>CNN</td><td class="best">5,761</td><td class="best">9,901</td><td class="best">0.923</td></tr></table>
+</div>
+<div class="hrow" data-s="1">
+<div style="flex:1"><p style="margin-bottom:12px"><b>Bigger chip</b> (p = 0.5%)</p>
+<div class="bars">
+<div class="br hb"><span>MWPM</span><div class="bt" style="width:473px;background:var(--mw)">1.42%</div></div>
+<div class="br hb"><span>CNN</span><div class="bt" style="width:540px;background:var(--cnn)">1.62% · 14% more mistakes</div></div>
+</div></div>
+<table class="mt"><tr><th></th><th>False +</th><th>False −</th><th>F1</th></tr>
+<tr><td>MWPM</td><td class="best">7,194</td><td class="best">6,989</td><td class="best">0.969</td></tr>
+<tr><td>CNN</td><td>8,117</td><td>8,033</td><td>0.965</td></tr></table>
+</div>
+<div data-s="2">
+<p class="cap" style="font-size:23px">Out of 1M test rows. False + = predicted a flip that didn’t happen · False − = missed a real flip.</p>
+<p class="cap" style="font-size:23px">We report F1 because only 10–23% of rows have y = 1.</p>
+<p class="cap" style="font-size:23px;color:var(--mut)">Small chip: same result on all 3 seeds. Bigger-chip CNN varies more: 1.6–2.0% across seeds (seed 0 shown).</p>
+</div>
+</div>
+<aside>About 35 seconds. On the small chip our CNN makes 1.57 percent errors against 1.75 for MWPM, about ten percent fewer. The table splits the mistakes: the CNN makes fewer false positives and fewer false negatives, and its F1 is higher. We report F1 because positives are rare, so accuracy alone can look good for a useless model. This holds on all three training seeds. On the bigger chip MWPM wins: 1.42 against 1.62, and the CNN varies more between seeds, from 1.6 to 2.0 percent.</aside>
+</section>
+
+<!-- 5b metrics -->
+<section>
+<p class="eb">Result 1 · All metrics</p>
+<h2>All classification metrics (p = 0.5%, 1M test rows)</h2>
+<div class="row" style="gap:40px;align-items:flex-start;justify-content:flex-start">
+<div><p style="margin-bottom:10px"><b>Small chip</b> (10% of rows have y = 1)</p>
+<table class="bk"><tr><th>Model</th><th>Error</th><th>Precision</th><th>Recall</th><th>F1</th><th>AUC</th></tr>
+<tr><td>Always-0</td><td>10.41%</td><td>–</td><td>0</td><td>0</td><td>–</td></tr>
+<tr><td>LogReg</td><td>11.71%</td><td>0.315</td><td>0.107</td><td>0.159</td><td>0.879</td></tr>
+<tr><td>MWPM</td><td>1.75%</td><td>0.927</td><td>0.903</td><td>0.915</td><td>–</td></tr>
+<tr><td>MLP</td><td>1.59%</td><td>0.938</td><td class="best">0.907</td><td>0.923</td><td class="best">0.995</td></tr>
+<tr><td>CNN</td><td class="best">1.57%</td><td class="best">0.942</td><td>0.905</td><td class="best">0.923</td><td>0.994</td></tr></table></div>
+<div><p style="margin-bottom:10px"><b>Bigger chip</b> (23% of rows have y = 1)</p>
+<table class="bk"><tr><th>Model</th><th>Error</th><th>Precision</th><th>Recall</th><th>F1</th><th>AUC</th></tr>
+<tr><td>Always-0</td><td>22.87%</td><td>–</td><td>0</td><td>0</td><td>–</td></tr>
+<tr><td>LogReg</td><td>23.49%</td><td>0.456</td><td>0.139</td><td>0.213</td><td>0.762</td></tr>
+<tr><td>MWPM</td><td class="best">1.42%</td><td class="best">0.969</td><td class="best">0.969</td><td class="best">0.969</td><td>–</td></tr>
+<tr><td>MLP</td><td>2.07%</td><td>0.957</td><td>0.953</td><td>0.955</td><td>0.997</td></tr>
+<tr><td>CNN</td><td>1.62%</td><td>0.965</td><td>0.965</td><td>0.965</td><td class="best">0.998</td></tr></table></div>
+</div>
+<div style="margin-top:30px;display:flex;flex-direction:column;gap:10px">
+<p style="font-size:24px"><b>Why not accuracy alone:</b> always-0 is 90% accurate on the small chip but has F1 = 0.</p>
+<p style="font-size:24px"><b>AUC</b> needs a probability score; MWPM gives a hard 0/1 answer, so it has none.</p>
+<p style="font-size:24px"><b>LogReg</b> has AUC 0.76–0.88 but still loses to always-0 at the 0.5 threshold: the XOR-like label again.</p>
+</div>
+<aside>About 25 seconds. Here is every metric at p = 0.5 percent. Look at always-0: 90 percent accuracy on the small chip, but F1 of zero, because it never predicts a flip. That is why we report F1, precision and recall, not just accuracy. On the small chip the networks have the best error rate, precision and F1. On the bigger chip MWPM is best on every column. AUC is above 0.99 for both networks; MWPM gives a hard yes or no, so it has no AUC. Logistic regression has a decent AUC but still loses to always-0: the XOR-like label again.</aside>
+</section>
+
+<!-- 6 learning curve -->
+<section>
+<p class="eb">Result 1 · Why we lose on the bigger chip</p>
+<h2>The bigger chip needs more data, not a bigger model</h2>
+<div class="row" style="flex:1;gap:44px;align-items:center">
+<img class="plot" src="fig/learning_curve.png" alt="Learning curve for the bigger chip: test error keeps falling as training rows grow to 2 million, still above MWPM" style="width:900px;height:609px">
+<div style="display:flex;flex-direction:column;gap:22px;width:470px">
+<p data-s="1">Test error is <b>still falling</b> at 2M training rows.</p>
+<p data-s="2">Wider MLPs only <b>overfit</b>.</p>
+<p class="pill" data-s="3" style="align-self:flex-start">Bottleneck = data</p>
+</div>
+</div>
+<aside>About 25 seconds. Why do we lose on the bigger chip? Test error is still falling at two million rows, so more data would help. Bigger models just overfit.</aside>
+</section>
+
+<!-- 7 robustness -->
+<section>
+<p class="eb">Result 2 · Robustness</p>
+<h2>But the networks are more fragile than MWPM</h2>
+<div class="center" style="align-items:stretch;gap:30px">
+<div class="row" style="gap:20px;justify-content:flex-start">
+<span class="pill">Train at p = 0.3%</span><span class="arrowR" style="font-size:40px">→</span><span class="pill" style="background:#FBE3E6;color:var(--err)">Test at p = 0.8%</span>
+<p class="mut" style="font-size:24px;margin-left:12px">noise drifts on real chips</p>
+</div>
+<div class="bars" data-s="1">
+<div class="br"><span>MWPM</span><div class="bt" style="width:140px;background:var(--mw)">≤ 7%</div></div>
+<div class="br"><span>MLP</span><div class="bt" style="width:680px;background:var(--mlp)">+34% mistakes</div></div>
+</div>
+<p data-s="2"><b>Fix:</b> train on all noise levels mixed: close to each specialist.</p>
+<p data-s="3" class="mut">Also: one worst-case extra error fools the networks ~61% of the time vs 44% for MWPM, and mixed training does not help.</p>
+</div>
+<aside>About 35 seconds. A real chip’s noise drifts. Train at 0.3 percent, test at 0.8: MWPM barely changes, but the MLP makes 34 percent more mistakes. Training on mixed noise levels fixes this. We also tested worst-case errors: one well-chosen extra error fools the networks more often than MWPM, and that is not fixed.</aside>
+</section>
+
+<!-- 8 findings -->
+<section class="dark">
+<p class="eb">Findings</p>
+<h2>What we learned</h2>
+<div class="find" data-s="1"><div class="num">1</div><div><h3>Small chip: ML beats the standard algorithm</h3><p>About 10% fewer mistakes than MWPM, better F1, stable across seeds.</p></div></div>
+<div class="find" data-s="2"><div class="num">2</div><div><h3>Bigger chip: close, but needs more data</h3><p>1.6–2.0% vs MWPM’s 1.42%; error still falling with more data.</p></div></div>
+<div class="find" data-s="3"><div class="num">3</div><div><h3>A linear model is not enough</h3><p>The problem is XOR-like, so non-linearity is a must.</p></div></div>
+<div class="find" data-s="4"><div class="num">4</div><div><h3>ML decoders are brittle</h3><p>Noise drift is fixable with mixed training; worst-case errors are not.</p></div></div>
+<p class="foot">Limits: simulated data only · chips up to 120 check bits · Backup slides follow: confusion matrices, tuning, seeds, speed</p>
+<aside>About 30 seconds. On the small chip ML beats the standard algorithm. On the bigger chip it is close but needs more data. A linear model is not enough. And ML decoders are brittle. Thank you.</aside>
+</section>
+
+<!-- B2 confusion -->
+<section>
+<p class="eb">Backup · Confusion matrices</p>
+<h2>Where the mistakes are (p = 0.5%)</h2>
+<div class="row" style="flex:1;gap:40px;align-items:center">
+<img class="plot" src="fig/confusion.png" alt="Confusion matrices for MWPM, MLP and CNN on both chips; small chip CNN has 5,761 false positives and 9,901 false negatives vs MWPM 7,436 and 10,086" style="width:960px;height:631px">
+<div style="display:flex;flex-direction:column;gap:20px;width:420px">
+<p style="font-size:25px">Rows = true y, columns = predicted y. Off-diagonal cells are mistakes.</p>
+<p style="font-size:25px"><b>Small chip:</b> the networks cut both false + and false − compared with MWPM.</p>
+<p style="font-size:25px"><b>Bigger chip:</b> MWPM has the fewest of both.</p>
+<p style="font-size:25px">On the small chip every decoder misses more real flips (false −) than it invents (false +).</p>
+</div>
+</div>
+<aside>Backup. Confusion matrices out of one million test rows.</aside>
+</section>
+
+<!-- B3 tuning -->
+<section>
+<p class="eb">Backup · Tuning and regularisation</p>
+<h2>Hyperparameters chosen on validation only</h2>
+<div style="display:flex;flex-direction:column;gap:14px">
+<p style="font-size:25px"><b>Grid search:</b> learning rate {0.0003, 0.001, 0.003} × dropout {0, 0.1, 0.2}, picked by validation loss (so not always the lowest error cell). Bigger-chip CNN: 4 cells only, for time.</p>
+<p style="font-size:25px"><b>Always on:</b> weight decay 1e-5 (L2) · early stopping, patience 4 · learning rate halved after 1 epoch without improvement · batch 1024 · Adam.</p>
+<p style="font-size:25px"><b>Capacity:</b> MLP 3 layers × 256 (small chip) / 512 (bigger); CNN 2 conv layers × 32 channels. Wider MLPs (1024) only overfit.</p>
+</div>
+<img class="plot" src="fig/tuning.png" alt="Validation error for each learning rate and dropout pair, for CNN and MLP on both chips" style="width:1424px;height:370px;margin-top:22px;align-self:center">
+<aside>Backup. How hyperparameters were chosen, and the regularisation used.</aside>
+</section>
+
+<!-- B4 seeds -->
+<section>
+<p class="eb">Backup · Seeds</p>
+<h2>Are the results stable across random seeds?</h2>
+<img class="plot" src="fig/seeds.png" alt="Test error for 3 training seeds per model; small chip results are tight and below MWPM; bigger chip CNN varies from 1.6 to 2.0 percent, all above MWPM" style="width:1424px;height:336px;align-self:center">
+<div style="display:flex;flex-direction:column;gap:14px;margin-top:30px">
+<p style="font-size:25px"><b>Small chip:</b> all 3 seeds of both networks beat MWPM at every noise level; spread about ±1%.</p>
+<p style="font-size:25px"><b>Bigger chip:</b> MLP 2.06 ± 0.05%, CNN 1.80 ± 0.20%, MWPM 1.42%. No seed beats MWPM.</p>
+<p style="font-size:25px" class="mut">Dots = single seeds · squares = mean ± 1 std · dashed line = MWPM</p>
+</div>
+<aside>Backup. Three training seeds per model.</aside>
+</section>
+
+<!-- B5 speed -->
+<section>
+<p class="eb">Backup · Speed</p>
+<h2>How fast is each decoder?</h2>
+<div class="row" style="flex:1;gap:60px">
+<table><tr><th>Decoder</th><th>Small chip</th><th>Bigger chip</th></tr>
+<tr><td>MWPM</td><td>0.33 µs</td><td>2.57 µs</td></tr>
+<tr><td>MLP</td><td class="best">0.08 µs</td><td class="best">0.34 µs</td></tr>
+<tr><td>CNN</td><td>0.80 µs</td><td>2.67 µs</td></tr></table>
+<div style="display:flex;flex-direction:column;gap:20px;width:560px">
+<p style="font-size:25px">Time per decode, batched, on CPU, our machine.</p>
+<p style="font-size:25px">The MLP is the fastest: one matrix-multiply pass per sample.</p>
+<p style="font-size:25px">Real chips need answers in about 1 µs, so speed matters as much as accuracy.</p>
+</div>
+</div>
+<aside>Backup. Decoding speed.</aside>
+</section>
+
+</div>
+<div id="ui"><button id="pv" aria-label="Previous">◀ Prev</button><span id="ct">1 / 9</span><button id="nx" aria-label="Next">Next ▶</button><button id="nb" aria-label="Toggle speaker notes">Notes (N)</button></div>
+<div id="notes"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const Q=(v,e,cls='')=>`<div class="q ${cls}${e?' e':''}">${v}</div>`;
+const C=(v,cls='')=>`<div class="cb ${cls}${v?' on1':''}">${v}</div>`;
+const xor=b=>b.slice(1).map((v,i)=>v^b[i]);
+const on=new Set([3,4,11,12,20,29,37,38,45]);
+if($('cnn'))$('cnn').insertAdjacentHTML('afterbegin',Array.from({length:48},(_,i)=>`<i class="${on.has(i)?'o':''}"></i>`).join(''));
+
+const S=[...document.querySelectorAll('#stage>section')];
+const maxS=s=>Math.max(0,...[...s.querySelectorAll('[data-s]')].map(e=>+e.dataset.s),...[...s.querySelectorAll('[data-out]')].map(e=>+e.dataset.out));
+let i=0,k=0,notes=false;
+const hm=location.hash.match(/^#s(\d+)(e?)$/)||[],h=parseInt(hm[1]);if(h>=1&&h<=S.length){i=h-1;if(hm[2])k=maxS(S[i])}
+function render(){
+ S.forEach((s,j)=>s.classList.toggle('cur',j===i));
+ const s=S[i];
+ s.querySelectorAll('[data-s]').forEach(e=>e.classList.toggle('on',+e.dataset.s<=k));
+ s.querySelectorAll('[data-out]').forEach(e=>e.classList.toggle('gone',k>=+e.dataset.out));
+ $('ct').textContent=`${i+1} / ${S.length}`;
+ $('prog').style.width=((i+(k+1)/(maxS(s)+1))/S.length*100)+'%';
+ const a=s.querySelector('aside');$('notes').textContent=a?a.textContent:'';$('notes').classList.toggle('show',notes);
+ try{if(!/e$/.test(location.hash))history.replaceState(null,'','#s'+(i+1))}catch(e){}
+}
+function next(){if(k<maxS(S[i]))k++;else if(i<S.length-1){i++;k=0}render()}
+function prev(){if(k>0)k--;else if(i>0){i--;k=maxS(S[i])}render()}
+$('nx').onclick=next;$('pv').onclick=prev;$('nb').onclick=()=>{notes=!notes;render()};
+$('stage').addEventListener('click',next);
+addEventListener('keydown',e=>{
+ if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();next()}
+ else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev()}
+ else if(e.key==='n'||e.key==='N'){notes=!notes;render()}
+ else if(e.key==='Home'){i=0;k=0;render()}else if(e.key==='End'){i=S.length-1;k=maxS(S[i]);render()}
+});
+addEventListener('hashchange',()=>{const m=parseInt((location.hash.match(/^#s(\d+)$/)||[])[1]);if(m>=1&&m<=S.length&&m-1!==i){i=m-1;k=0;render()}});
+function fit(){const W=innerWidth,H=innerHeight-60,sc=Math.min(W/1600,H/900);const st=$('stage');st.style.transform=`scale(${sc})`;st.style.left=((W-1600*sc)/2)+'px';st.style.top=((H-900*sc)/2+4)+'px'}
+addEventListener('resize',fit);fit();render();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<section id="headline">
+<p class="eb">Result 1 · Accuracy</p>
+<h2>Small chip: we win. Bigger chip: MWPM still wins.</h2>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:40px">
+<div class="hrow">
+<div class="hgroup">
+<p><b>Small chip</b> (p = 0.5%)</p>
+<div class="bars">
+<div class="br hb"><p class="lab">MWPM</p><div class="bt" style="width:700px;background:#2A78D6"><p>1.75%</p></div></div>
+<div class="br hb"><p class="lab">CNN</p><div class="bt d2" style="width:628px;background:#138A60"><p>1.57% · 10% fewer mistakes</p></div></div>
+</div>
+</div>
+<table>
+<tr><th></th><th>False +</th><th>False −</th><th>F1</th></tr>
+<tr><td class="m">MWPM</td><td>7,436</td><td>10,086</td><td>0.915</td></tr>
+<tr><td class="m">CNN</td><td class="best">5,761</td><td class="best">9,901</td><td class="best">0.923</td></tr>
+</table>
+</div>
+<div class="hrow">
+<div class="hgroup">
+<p class="fragment" data-fragment-index="1"><b>Bigger chip</b> (p = 0.5%)</p>
+<div class="bars">
+<div class="br hb"><p class="lab fragment" data-fragment-index="1">MWPM</p><div class="bt fragment" data-fragment-index="1" style="width:568px;background:#2A78D6"><p>1.42%</p></div></div>
+<div class="br hb"><p class="lab fragment" data-fragment-index="1">CNN</p><div class="bt fragment" data-fragment-index="1" style="width:648px;background:#138A60"><p>1.62% · 14% more mistakes</p></div></div>
+</div>
+</div>
+<table class="fragment" data-fragment-index="1">
+<tr><th></th><th>False +</th><th>False −</th><th>F1</th></tr>
+<tr><td class="m">MWPM</td><td class="best">7,194</td><td class="best">6,989</td><td class="best">0.969</td></tr>
+<tr><td class="m">CNN</td><td>8,117</td><td>8,033</td><td>0.965</td></tr>
+</table>
+</div>
+<div class="fragment" data-fragment-index="2" style="display:flex;flex-direction:column;gap:6px;align-items:center">
+<p class="capsm">Out of 1M test rows. False + = predicted a flip that didn’t happen · False − = missed a real flip.</p>
+<p class="capsm">We report F1 because only 10–23% of rows have y = 1.</p>
+<p class="capsm mut">Small chip: same result on all 3 seeds. Bigger-chip CNN varies more: 1.6–2.0% across seeds (seed 0 shown).</p>
+</div>
+</div>
+<aside>About 35 seconds. On the small chip our CNN makes 1.57 percent errors against 1.75 for MWPM, about ten percent fewer. The table splits the mistakes: the CNN makes fewer false positives and fewer false negatives, and its F1 is higher. We report F1 because positives are rare, so accuracy alone can look good for a useless model. This holds on all three training seeds. On the bigger chip MWPM wins: 1.42 against 1.62, and the CNN varies more between seeds, from 1.6 to 2.0 percent.</aside>
+</section>

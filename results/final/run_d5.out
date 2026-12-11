@@ -1,0 +1,24 @@
+=== final :: data, tune, train, seeds, eval, attack, plots :: 2026-12-04 18:45 :: device=cuda
+[data]
+[data] done in 0s
+[tune]
+    cnn d=5 tune_lr0.001_do0 (1,798,561 params) epochs=16/40 converged best_val_loss=0.1190 val_LER=0.0426 (51s)
+    cnn d=5 tune_lr0.001_do0.1 (1,798,561 params) epochs=16/40 converged best_val_loss=0.1087 val_LER=0.0396 (48s)
+    cnn d=5 tune_lr0.003_do0 (1,798,561 params) epochs=23/40 converged best_val_loss=0.0740 val_LER=0.0259 (69s)
+    cnn d=5 tune_lr0.003_do0.1 (1,798,561 params) epochs=22/40 converged best_val_loss=0.0966 val_LER=0.0368 (66s)
+    tune cnn d=5: best lr=0.003 dropout=0 (val loss 0.0740, val LER 0.0264)
+[tune] done in 240s
+[train]
+    mlp d=5 p0.005 (587,777 params) epochs=45/60 converged best_val_loss=0.0561 val_LER=0.0203 (255s)
+    cnn d=5 p0.005 (1,798,561 params) epochs=33/60 converged best_val_loss=0.0458 val_LER=0.0159 (369s)
+    logreg d=5 p0.008 val_LER=0.3178 (0s)
+    mlp d=5 p0.008 (587,777 params) epochs=40/60 converged best_val_loss=0.1643 val_LER=0.0697 (227s)
+    cnn d=5 p0.008 (1,798,561 params) epochs=5/60 converged best_val_loss=0.6199 val_LER=0.3110 (57s)
+    mlp d=5 aug (587,777 params) epochs=45/60 TIME CAP best_val_loss=0.0800 val_LER=0.0317 (274s)
+    cnn d=5 aug (1,798,561 params) epochs=35/60 TIME CAP best_val_loss=0.0697 val_LER=0.0264 (390s)
+[train] done in 1578s
+[seeds]
+    mlp d=5 p0.005_s1 (587,777 params) epochs=45/60 TIME CAP best_val_loss=0.0575 val_LER=0.0211 (274s)
+    mlp d=5 p0.005_s2 (587,777 params) epochs=44/60 converged best_val_loss=0.0557 val_LER=0.0201 (266s)
+    seeds d=5 p=0.005 mlp: 0.02059 +/- 0.00048 (MWPM 0.01418)
+    cnn d=5 p0.005_s1 (1,798,561 params) epochs=23/60 converged best_val_loss=0.0532 val_LER=0.0192 (256s)

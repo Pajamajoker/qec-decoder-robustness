@@ -1,0 +1,116 @@
+{
+  "name": "final",
+  "seed": 0,
+  "threads": 8,
+  "device": "auto",
+  "distances": [
+    5
+  ],
+  "noise": [
+    0.003,
+    0.005,
+    0.008
+  ],
+  "n_train": {
+    "3": 1000000,
+    "5": 2000000
+  },
+  "n_val": 100000,
+  "n_test": 1000000,
+  "models": [
+    "mlp",
+    "cnn"
+  ],
+  "logreg": {
+    "C": 1.0,
+    "max_train": 200000
+  },
+  "mlp": {
+    "hidden": {
+      "3": 256,
+      "5": 512
+    },
+    "depth": 3,
+    "dropout": 0.1
+  },
+  "cnn": {
+    "channels": [
+      32,
+      32
+    ],
+    "hidden": 256,
+    "dropout": 0.1
+  },
+  "train": {
+    "epochs": 60,
+    "batch": 1024,
+    "lr": 0.001,
+    "weight_decay": 1e-05,
+    "patience": 4,
+    "lr_patience": 1,
+    "lr_factor": 0.5,
+    "min_lr": 1e-05,
+    "pos_weight": 1.0,
+    "amp": "bf16",
+    "time_budget": {
+      "mlp": 270,
+      "cnn": 390
+    }
+  },
+  "augment": {
+    "enabled": true
+  },
+  "attack": {
+    "p": 0.005,
+    "n_samples": 1000,
+    "k_max": 3,
+    "chunk": 16
+  },
+  "stage_order": [
+    "data",
+    "tune",
+    "train",
+    "seeds",
+    "eval",
+    "attack",
+    "plots"
+  ],
+  "tune": {
+    "p": 0.005,
+    "grid": {
+      "lr": [
+        0.001,
+        0.003
+      ],
+      "dropout": [
+        0.0,
+        0.1
+      ]
+    },
+    "max_epochs": 40,
+    "time_budget": 120,
+    "targets": [
+      {
+        "kind": "cnn",
+        "d": 5,
+        "n": 500000
+      }
+    ]
+  },
+  "seeds": {
+    "distances": [
+      5
+    ],
+    "p": [
+      0.005
+    ],
+    "kinds": [
+      "mlp",
+      "cnn"
+    ],
+    "seeds": [
+      1,
+      2
+    ]
+  }
+}

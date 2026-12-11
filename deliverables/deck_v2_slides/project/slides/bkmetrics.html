@@ -1,0 +1,34 @@
+<section id="bkmetrics">
+<p class="eb">Result 1 · All metrics</p>
+<h2>All classification metrics (p = 0.5%, 1M test rows)</h2>
+<div class="bkrow">
+<div class="bkcol">
+<p><b>Small chip</b> (10% of rows have y = 1)</p>
+<table class="bk">
+<tr><th>Model</th><th>Error</th><th>Precision</th><th>Recall</th><th>F1</th><th>AUC</th></tr>
+<tr><td class="m">Always-0</td><td>10.41%</td><td>–</td><td>0</td><td>0</td><td>–</td></tr>
+<tr><td class="m">LogReg</td><td>11.71%</td><td>0.315</td><td>0.107</td><td>0.159</td><td>0.879</td></tr>
+<tr><td class="m">MWPM</td><td>1.75%</td><td>0.927</td><td>0.903</td><td>0.915</td><td>–</td></tr>
+<tr><td class="m">MLP</td><td>1.59%</td><td>0.938</td><td class="best">0.907</td><td>0.923</td><td class="best">0.995</td></tr>
+<tr><td class="m">CNN</td><td class="best">1.57%</td><td class="best">0.942</td><td>0.905</td><td class="best">0.923</td><td>0.994</td></tr>
+</table>
+</div>
+<div class="bkcol">
+<p><b>Bigger chip</b> (23% of rows have y = 1)</p>
+<table class="bk">
+<tr><th>Model</th><th>Error</th><th>Precision</th><th>Recall</th><th>F1</th><th>AUC</th></tr>
+<tr><td class="m">Always-0</td><td>22.87%</td><td>–</td><td>0</td><td>0</td><td>–</td></tr>
+<tr><td class="m">LogReg</td><td>23.49%</td><td>0.456</td><td>0.139</td><td>0.213</td><td>0.762</td></tr>
+<tr><td class="m">MWPM</td><td class="best">1.42%</td><td class="best">0.969</td><td class="best">0.969</td><td class="best">0.969</td><td>–</td></tr>
+<tr><td class="m">MLP</td><td>2.07%</td><td>0.957</td><td>0.953</td><td>0.955</td><td>0.997</td></tr>
+<tr><td class="m">CNN</td><td>1.62%</td><td>0.965</td><td>0.965</td><td>0.965</td><td class="best">0.998</td></tr>
+</table>
+</div>
+</div>
+<div class="bknote">
+<p><b>Why not accuracy alone:</b> always-0 is 90% accurate on the small chip but has F1 = 0.</p>
+<p><b>AUC</b> needs a probability score; MWPM gives a hard 0/1 answer, so it has none.</p>
+<p><b>LogReg</b> has AUC 0.76–0.88 but still loses to always-0 at the 0.5 threshold: the XOR-like label again.</p>
+</div>
+<aside>About 25 seconds. Here is every metric at p = 0.5 percent. Look at always-0: 90 percent accuracy on the small chip, but F1 of zero, because it never predicts a flip. That is why we report F1, precision and recall, not just accuracy. On the small chip the networks have the best error rate, precision and F1. On the bigger chip MWPM is best on every column. AUC is above 0.99 for both networks; MWPM gives a hard yes or no, so it has no AUC. Logistic regression has a decent AUC but still loses to always-0: the XOR-like label again.</aside>
+</section>

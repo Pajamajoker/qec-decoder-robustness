@@ -1,0 +1,106 @@
+=== small :: data, train, capacity, datasize, eval, attack, plots :: 2026-12-02 12:51 :: device=cuda
+[data]
+  data d=3 p=0.003 train: n=1,000,000 dets=24 logical-flip rate=0.0653
+  data d=3 p=0.003 val: n=100,000 dets=24 logical-flip rate=0.0653
+  data d=3 p=0.003 test: n=1,000,000 dets=24 logical-flip rate=0.0652
+  data d=3 p=0.005 train: n=1,000,000 dets=24 logical-flip rate=0.1036
+  data d=3 p=0.005 val: n=100,000 dets=24 logical-flip rate=0.1038
+=== small :: data, train, capacity, datasize, eval, attack, plots :: 2026-12-02 12:51 :: device=cuda
+[data]
+=== small :: data, train, capacity, datasize, eval, attack, plots :: 2026-12-02 12:51 :: device=cuda
+[data]
+  data d=3 p=0.005 test: n=1,000,000 dets=24 logical-flip rate=0.1041
+  data d=3 p=0.008 train: n=1,000,000 dets=24 logical-flip rate=0.1556
+  data d=3 p=0.008 val: n=100,000 dets=24 logical-flip rate=0.1562
+  data d=3 p=0.008 test: n=1,000,000 dets=24 logical-flip rate=0.1564
+  data d=5 p=0.003 train: n=2,000,000 dets=120 logical-flip rate=0.1541
+  data d=5 p=0.003 val: n=100,000 dets=120 logical-flip rate=0.1548
+  data d=5 p=0.003 test: n=1,000,000 dets=120 logical-flip rate=0.1548
+  data d=5 p=0.005 train: n=2,000,000 dets=120 logical-flip rate=0.2296
+  data d=5 p=0.005 val: n=100,000 dets=120 logical-flip rate=0.2313
+  data d=5 p=0.005 test: n=1,000,000 dets=120 logical-flip rate=0.2287
+  data d=5 p=0.008 train: n=2,000,000 dets=120 logical-flip rate=0.3136
+  data d=5 p=0.008 val: n=100,000 dets=120 logical-flip rate=0.3110
+  data d=5 p=0.008 test: n=1,000,000 dets=120 logical-flip rate=0.3136
+[data] done in 40s
+[train]
+    logreg d=3 p0.003 val_LER=0.0790 (0s)
+    mlp d=3 p0.003 (138,241 params) epochs=14 best_val_loss=0.0195 val_LER=0.0056 (37s)
+    cnn d=3 p0.003 (553,377 params) epochs=15 best_val_loss=0.0203 val_LER=0.0060 (60s)
+    logreg d=3 p0.005 val_LER=0.1172 (0s)
+    mlp d=3 p0.005 (138,241 params) epochs=15 best_val_loss=0.0482 val_LER=0.0154 (43s)
+    cnn d=3 p0.005 (553,377 params) epochs=15 best_val_loss=0.0493 val_LER=0.0156 (59s)
+    logreg d=3 p0.008 val_LER=0.1664 (0s)
+    mlp d=3 p0.008 (138,241 params) epochs=9 best_val_loss=0.1047 val_LER=0.0373 (25s)
+    cnn d=3 p0.008 (553,377 params) epochs=15 best_val_loss=0.1055 val_LER=0.0369 (59s)
+    mlp d=3 aug (138,241 params) epochs=12 best_val_loss=0.0584 val_LER=0.0200 (32s)
+    cnn d=3 aug (553,377 params) epochs=15 best_val_loss=0.0594 val_LER=0.0198 (59s)
+    logreg d=5 p0.003 val_LER=0.1639 (0s)
+    mlp d=5 p0.003 (587,777 params) epochs=15 best_val_loss=0.0224 val_LER=0.0079 (86s)
+    cnn d=5 p0.003 (1,798,561 params) epochs=15 best_val_loss=0.0232 val_LER=0.0079 (359s)
+    logreg d=5 p0.005 val_LER=0.2381 (0s)
+    mlp d=5 p0.005 (587,777 params) epochs=15 best_val_loss=0.0637 val_LER=0.0241 (97s)
+    cnn d=5 p0.005 (1,798,561 params) epochs=14 best_val_loss=0.0665 val_LER=0.0238 (333s)
+    logreg d=5 p0.008 val_LER=0.3178 (0s)
+    mlp d=5 p0.008 (587,777 params) epochs=15 best_val_loss=0.1675 val_LER=0.0682 (85s)
+    cnn d=5 p0.008 (1,798,561 params) epochs=15 best_val_loss=0.1765 val_LER=0.0722 (357s)
+    mlp d=5 aug (587,777 params) epochs=15 best_val_loss=0.0889 val_LER=0.0361 (95s)
+    cnn d=5 aug (1,798,561 params) epochs=15 best_val_loss=0.0930 val_LER=0.0370 (357s)
+[train] done in 2154s
+[capacity]
+    mlp d=3 cap_h32 (2,945 params) epochs=15 best_val_loss=0.0533 val_LER=0.0172 (42s)
+    mlp d=3 cap_h128 (36,353 params) epochs=15 best_val_loss=0.0496 val_LER=0.0158 (32s)
+    mlp d=3 cap_h512 (538,625 params) epochs=8 best_val_loss=0.0493 val_LER=0.0157 (23s)
+    mlp d=3 cap_h1024 (2,125,825 params) epochs=11 best_val_loss=0.0490 val_LER=0.0158 (28s)
+    mlp d=5 cap_h32 (6,017 params) epochs=15 best_val_loss=0.1333 val_LER=0.0564 (73s)
+    mlp d=5 cap_h128 (48,641 params) epochs=15 best_val_loss=0.0755 val_LER=0.0294 (71s)
+    mlp d=5 cap_h512 (587,777 params) epochs=14 best_val_loss=0.0746 val_LER=0.0270 (78s)
+    mlp d=5 cap_h1024 (2,224,129 params) epochs=10 best_val_loss=0.0753 val_LER=0.0280 (53s)
+[capacity] done in 406s
+[datasize]
+    mlp d=5 p0.005_n50000 (587,777 params) epochs=10 best_val_loss=0.2931 val_LER=0.1192 (2s)
+    datasize d=5 mlp n=50,000: test LER 0.1230 (MWPM 0.0142)
+    mlp d=5 p0.005_n200000 (587,777 params) epochs=10 best_val_loss=0.1673 val_LER=0.0652 (7s)
+    datasize d=5 mlp n=200,000: test LER 0.0667 (MWPM 0.0142)
+    mlp d=5 p0.005_n500000 (587,777 params) epochs=14 best_val_loss=0.1228 val_LER=0.0470 (23s)
+    datasize d=5 mlp n=500,000: test LER 0.0474 (MWPM 0.0142)
+    mlp d=5 p0.005_n1000000 (587,777 params) epochs=15 best_val_loss=0.0898 val_LER=0.0333 (48s)
+    datasize d=5 mlp n=1,000,000: test LER 0.0344 (MWPM 0.0142)
+    datasize d=5 mlp n=2,000,000: test LER 0.0240 (MWPM 0.0142)
+    cnn d=5 p0.005_n50000 (1,798,561 params) epochs=15 best_val_loss=0.2121 val_LER=0.0778 (13s)
+    datasize d=5 cnn n=50,000: test LER 0.0772 (MWPM 0.0142)
+    cnn d=5 p0.005_n200000 (1,798,561 params) epochs=15 best_val_loss=0.1462 val_LER=0.0556 (39s)
+    datasize d=5 cnn n=200,000: test LER 0.0560 (MWPM 0.0142)
+    cnn d=5 p0.005_n500000 (1,798,561 params) epochs=13 best_val_loss=0.1110 val_LER=0.0409 (80s)
+    datasize d=5 cnn n=500,000: test LER 0.0413 (MWPM 0.0142)
+    cnn d=5 p0.005_n1000000 (1,798,561 params) epochs=15 best_val_loss=0.0876 val_LER=0.0325 (181s)
+    datasize d=5 cnn n=1,000,000: test LER 0.0332 (MWPM 0.0142)
+    datasize d=5 cnn n=2,000,000: test LER 0.0244 (MWPM 0.0142)
+[datasize] done in 414s
+[eval]
+    eval d=3: 45 rows so far
+    eval d=5: 90 rows so far
+[eval] done in 77s
+[attack]
+    attack d=3: 219 fault mechanisms, 1000 samples, k<= 3
+      whitebox MLP p0.005: LER k=0..3 = 0.011 0.484 1.000 1.000 (0s)
+      whitebox MLP aug: LER k=0..3 = 0.009 0.484 1.000 1.000 (0s)
+      whitebox CNN p0.005: LER k=0..3 = 0.007 0.496 1.000 1.000 (1s)
+      whitebox CNN aug: LER k=0..3 = 0.010 0.478 1.000 1.000 (1s)
+      whitebox MWPM (exhaustive k=1): LER 0.015 -> 0.412 (0s)
+    attack d=5: 1677 fault mechanisms, 1000 samples, k<= 3
+      whitebox MLP p0.005: LER k=0..3 = 0.035 0.673 0.991 1.000 (1s)
+      whitebox MLP aug: LER k=0..3 = 0.031 0.691 0.998 1.000 (1s)
+      whitebox CNN p0.005: LER k=0..3 = 0.035 0.712 1.000 1.000 (17s)
+      whitebox CNN aug: LER k=0..3 = 0.031 0.712 1.000 1.000 (13s)
+      whitebox MWPM (exhaustive k=1): LER 0.022 -> 0.441 (5s)
+[attack] done in 40s
+[plots]
+    wrote small\figures\ler_vs_noise.png
+    wrote small\figures\noise_drift.png
+    wrote small\figures\capacity.png
+    wrote small\figures\attack.png
+    wrote small\figures\data_scaling.png
+    wrote small\figures\latency.png
+[plots] done in 2s
+=== total 3134s

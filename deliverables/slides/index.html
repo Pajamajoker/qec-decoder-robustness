@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Learned QEC Decoders Talk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* VOICE: a 4-minute talk to a CS ML class with no quantum background. Every slide answers one question in plain words.
+   STORY: problem (toy example) -> as an ML task -> why these models -> how we ran it -> standard ML reporting -> larger code -> robustness -> takeaways.
+   PICTURE: charts are inline SVG drawn from the measured results in data.js (classification.json, loss_curves.json).
+   COLOUR and TYPE: TandemQEC deck family. Inter + IBM Plex Mono, accent red; fixed decoder colours (matching blue, MLP orange, CNN green, logistic grey).
+   LAYOUT: 1280x720 card, tag + title + optional answer line, figure below, notes and a 4:00 presenter clock in the bar. Backup slides follow the end slide and are off the clock. */
+:root{--bg:#F2F2F7;--surface:#FFFFFF;--ink:#1D1D1F;--muted:#6E6E73;--line:rgba(0,0,0,.09);--accent:#FA2D48;--soft:rgba(250,45,72,.08);
+  --card:color-mix(in srgb,#1D1D1F 4.5%,#fff);--mw:#2a78d6;--mlp:#eb6834;--cnn:#1baf7a;--gray:#8e8e95;--ok:#1a8f55;--warn:#c98500;
+  --f-body:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;--f-mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--surface:#1c1c1f;--ink:#F5F5F7;--muted:#98989D;--line:rgba(255,255,255,.12);--accent:#FF375F;--soft:rgba(255,55,95,.15);
+  --card:color-mix(in srgb,#fff 6%,#1c1c1f);--mw:#3987e5;--mlp:#f07a45;--cnn:#2bc48d;--gray:#8a8a91;--ok:#34c07d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--surface:#1c1c1f;--ink:#F5F5F7;--muted:#98989D;--line:rgba(255,255,255,.12);--accent:#FF375F;--soft:rgba(255,55,95,.15);
+  --card:color-mix(in srgb,#fff 6%,#1c1c1f);--mw:#3987e5;--mlp:#f07a45;--cnn:#2bc48d;--gray:#8a8a91;--ok:#34c07d;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);overflow:hidden;-webkit-font-smoothing:antialiased}
+#stage{position:fixed;left:0;right:0;top:0;bottom:64px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.slide{width:1280px;height:720px;flex:none;position:relative;display:flex;flex-direction:column;padding:30px 64px 34px;overflow:hidden;border-radius:18px;
+  background:radial-gradient(900px 420px at 100% -8%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 70%),var(--surface);
+  border:1px solid var(--line);box-shadow:0 24px 60px -30px rgba(20,20,40,.35)}
+.slide::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent) 30%,var(--surface)))}
+.tag{font-family:var(--f-mono);font-size:16px;color:var(--accent);margin:0}
+.slide.bk .tag::before{content:"BACKUP · ";color:var(--muted)}
+h1{font-size:42px;line-height:1.08;letter-spacing:-.022em;font-weight:750;margin:4px 0 0;text-wrap:balance}
+.ans{margin:12px 0 0;font-size:21px;font-weight:600;line-height:1.32;padding:9px 16px;border-radius:12px;
+  background:color-mix(in srgb,var(--accent) 8%,var(--surface));box-shadow:inset 4px 0 0 var(--accent)}
+.body{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:28px;margin-top:14px}
+.src{position:absolute;left:64px;bottom:11px;margin:0;font-family:var(--f-mono);font-size:12.5px;color:var(--muted)}
+b.mw{color:var(--mw)}b.mlp{color:var(--mlp)}b.cnn{color:var(--cnn)}b.lr{color:var(--gray)}
+.card{background:var(--card);border-radius:16px;padding:14px 18px}
+.k{font-family:var(--f-mono);font-size:13.5px;color:var(--accent);letter-spacing:.02em}
+.muted{color:var(--muted)}
+/* title */
+.k-title{justify-content:center;padding-left:96px}
+.k-title h1{font-size:76px;line-height:1.03;max-width:16ch}
+.k-title h1::after{content:"";display:block;width:96px;height:8px;border-radius:6px;background:var(--accent);margin:24px 0 0}
+.t-sub{font-size:30px;color:var(--muted);margin:20px 0 0}
+.t-by{font-size:20px;color:var(--muted);margin:30px 0 0;border-left:3px solid var(--line);padding-left:18px;line-height:1.5}
+.t-by b{color:var(--ink)}
+/* toy example */
+.bits{display:inline-flex;align-items:center;gap:7px}
+.bits i{font-style:normal;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-family:var(--f-mono);font-size:19px;font-weight:600;
+  background:color-mix(in srgb,var(--ink) 8%,var(--surface))}
+.bits i.f{background:color-mix(in srgb,var(--accent) 22%,var(--surface));box-shadow:inset 0 0 0 2px var(--accent)}
+.bits i.h{color:var(--muted);background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--ink) 6%,var(--surface)) 0 5px,color-mix(in srgb,var(--ink) 11%,var(--surface)) 5px 10px)}
+.bits u{width:14px;height:14px;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 30%,var(--surface));display:block}
+.bits u.on{background:var(--accent);border-color:var(--accent);box-shadow:0 0 10px var(--accent)}
+.steps{display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr;align-items:stretch;width:100%}
+.step{background:var(--card);border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.step p{margin:0;font-size:17px;line-height:1.35}
+.step .num{font-family:var(--f-mono);font-size:13.5px;color:var(--accent)}
+.arr{display:grid;place-items:center;font-size:30px;color:var(--accent)}
+.cases{display:grid;grid-template-columns:1fr 1fr;gap:20px;width:100%}
+.case{background:var(--card);border-radius:16px;padding:12px 18px;display:flex;flex-direction:column;gap:8px}
+.case h3{margin:0;font-size:19px;display:flex;align-items:center;gap:12px}
+.ex{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;font-size:16.5px}
+.ex .pr{font-family:var(--f-mono);font-size:16px;text-align:right}
+.ex.win .pr{color:var(--ok);font-weight:600}
+.foot{margin:12px 0 0;font-size:17px;line-height:1.4;padding:9px 16px;border-radius:12px;border:1.5px dashed var(--line);width:100%}
+/* ML framing grid */
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;width:100%}
+.g3 .card{display:flex;flex-direction:column;gap:6px}
+.g3 h3{margin:0;font-size:22px;letter-spacing:-.01em}
+.g3 p{margin:0;font-size:17px;line-height:1.38;color:var(--ink)}
+.g3 .card.base{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--mw) 50%,transparent)}
+.g3 .card.hot{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
+.flow{display:flex;align-items:center;justify-content:center;gap:16px;font-size:20px;margin-bottom:16px}
+.flow span{padding:8px 16px;border-radius:10px;background:var(--card);font-weight:600}
+.flow span.m{background:var(--accent);color:#fff}
+.flow em{font-style:normal;color:var(--accent);font-size:24px}
+/* models */
+.mods{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;width:100%}
+.mod{background:var(--card);border-radius:16px;padding:14px 18px;display:flex;flex-direction:column;gap:7px;border-top:5px solid var(--c)}
+.mod h3{margin:0;font-size:23px}
+.mod .role{font-size:15px;font-family:var(--f-mono);color:var(--muted)}
+.mod p{margin:0;font-size:16.5px;line-height:1.38}
+.mod p b{font-weight:650}
+.mod .exp{margin-top:auto;font-size:15.5px;padding:6px 10px;border-radius:8px;background:color-mix(in srgb,var(--c) 12%,var(--surface))}
+.why{margin-top:14px;display:grid;grid-template-columns:230px 1fr 1fr;gap:16px;width:100%;align-items:stretch}
+.why>div{border-radius:14px;padding:10px 16px;font-size:16.5px;line-height:1.38}
+.why .h{background:var(--accent);color:#fff;font-size:21px;font-weight:700;display:flex;align-items:center;line-height:1.2}
+.why .c{background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+/* pipeline */
+.pipe{display:grid;grid-template-columns:1fr 26px 1fr 26px 1fr 26px 1fr 26px 1fr;align-items:stretch;width:100%}
+.ps{background:var(--card);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.ps .n{width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:16px}
+.ps h3{margin:0;font-size:20px}
+.ps ul{margin:0;padding-left:17px;font-size:15px;line-height:1.38;display:grid;gap:3px}
+.chips{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-top:16px}
+.chips span{font-size:16px;padding:7px 14px;border-radius:999px;background:color-mix(in srgb,var(--ok) 12%,var(--surface))}
+.chips span::before{content:"✓ ";color:var(--ok);font-weight:700}
+/* charts */
+svg{display:block;overflow:visible}
+.ax{stroke:color-mix(in srgb,var(--ink) 35%,transparent);stroke-width:1.3}
+.gl{stroke:var(--line);stroke-width:1}
+.tk{font-family:var(--f-mono);font-size:13px;fill:var(--muted)}
+.axl{font-size:14.5px;fill:var(--ink);font-weight:600}
+.lbl{font-size:14.5px;font-weight:700}
+.pan{background:var(--card);border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.pan h3{margin:0;font-size:19px}
+.pan .sub{font-family:var(--f-mono);font-size:12.5px;color:var(--muted)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--ink)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;background:var(--c)}
+.legend i.dot{width:11px;height:11px;border-radius:50%}
+.legend i.dash{background:repeating-linear-gradient(90deg,var(--c) 0 5px,transparent 5px 8px)}
+.legend i.sq{width:12px;height:12px;border-radius:3px}
+/* tables */
+table.mt{border-collapse:collapse;font-size:16.5px;width:100%}
+.mt th{font-family:var(--f-mono);font-size:12.5px;font-weight:500;color:var(--muted);text-align:right;padding:5px 8px;border-bottom:1.5px solid var(--line);line-height:1.2}
+.mt th:first-child,.mt td:first-child{text-align:left}
+.mt td{padding:7px 8px;text-align:right;font-family:var(--f-mono);font-size:15.5px;border-bottom:1px solid var(--line)}
+.mt td:first-child{font-family:var(--f-body);font-weight:600;font-size:16px}
+.mt td.best{font-weight:700;color:var(--ok)}
+.mt td.trap{color:var(--accent);font-weight:700}
+.mt.lg td{padding:11px 8px;font-size:17px}.mt.lg td:first-child{font-size:17.5px}
+.mt tr.us td{background:color-mix(in srgb,var(--ok) 6%,transparent)}
+/* confusion */
+.cmw{display:grid;grid-template-columns:1fr;gap:10px}
+.cm{display:grid;grid-template-columns:62px 1fr 1fr;gap:4px;font-size:13px}
+.cm .hd{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);text-align:center;align-self:end}
+.cm .rh{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);display:flex;align-items:center}
+.cm .c{border-radius:8px;padding:6px 8px;text-align:center;font-family:var(--f-mono);font-size:15px;font-weight:600}
+.cm .c small{display:block;font-size:10.5px;font-weight:500;color:var(--muted);font-family:var(--f-body)}
+.cm .c.ok{background:color-mix(in srgb,var(--ink) 7%,var(--surface))}
+.cm .c.bad{background:color-mix(in srgb,var(--accent) 15%,var(--surface))}
+.cmt{font-size:14.5px;font-weight:700;margin:0 0 2px}
+/* bars */
+.br{display:grid;grid-template-columns:190px 1fr 70px;align-items:center;gap:10px;font-size:16.5px}
+.br .l{font-weight:600;line-height:1.15}
+.br .l small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+.br .t{height:24px;border-radius:6px;background:color-mix(in srgb,var(--ink) 6%,var(--surface));overflow:hidden}
+.br .t u{display:block;height:100%;border-radius:6px}
+.br em{font-style:normal;font-family:var(--f-mono);font-size:16px;text-align:right}
+.note{margin:2px 0 0;font-size:15.5px;color:var(--muted);line-height:1.35}
+.how{font-size:15px;line-height:1.38;padding:7px 11px;border-radius:9px;background:color-mix(in srgb,var(--ink) 5%,var(--surface))}
+.how b{color:var(--accent);font-family:var(--f-mono);font-size:12.5px;font-weight:600;margin-right:4px}
+/* side boxes */
+.big{background:var(--card);border-radius:16px;padding:12px 16px}
+.big span{display:block;font-size:15px;color:var(--muted)}
+.big b{display:block;font-size:34px;line-height:1.1;letter-spacing:-.02em}
+.big small{display:block;font-size:14.5px;color:var(--muted);margin-top:3px;line-height:1.35}
+.big span.pj{display:inline-block;font-family:var(--f-mono);font-size:12.5px;font-weight:600;color:var(--warn);border:1.5px solid var(--warn);border-radius:6px;padding:0 6px;vertical-align:2px;margin-left:6px}
+/* takeaways */
+.tk3{display:grid;gap:14px;width:100%}
+.tw{display:grid;grid-template-columns:58px 1fr;gap:18px;align-items:center;background:var(--card);border-radius:16px;padding:14px 22px}
+.tw i{font-style:normal;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font-size:24px;font-weight:700}
+.tw b{display:block;font-size:27px;letter-spacing:-.01em}
+.tw span{display:block;font-size:18px;color:var(--muted);margin-top:2px}
+.lim{margin:14px 0 0;font-size:15.5px;color:var(--muted);text-align:center}
+.figimg{max-width:100%;max-height:500px;border-radius:12px;background:#fff;padding:8px}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 16px;font-size:16.5px;line-height:1.35}
+.kv b{font-family:var(--f-mono);font-size:13.5px;color:var(--accent);font-weight:500;padding-top:2px}
+/* bar */
+#bar{position:fixed;left:0;right:0;bottom:0;height:64px;display:flex;align-items:center;gap:10px;padding:0 20px;z-index:5;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line);font-family:var(--f-mono);font-size:14px;color:var(--muted)}
+#bar .sp{flex:1}
+#bar button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;padding:0}
+#bar button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+#bar button.ib{border-color:transparent;background:color-mix(in srgb,var(--ink) 6%,transparent);width:40px;height:40px}
+#bar button:disabled{opacity:.3;cursor:default}
+#bar button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#count{min-width:90px;text-align:center}#count b{color:var(--ink)}
+.clock{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:999px;padding:3px 12px 3px 4px;background:var(--surface)}
+.clock button{width:auto!important;height:auto!important;border:0!important;background:none!important;padding:4px 8px!important;border-radius:999px!important;font:inherit;color:inherit}
+.clk-left{font-size:15px;font-weight:700;color:var(--ok);min-width:46px;text-align:right}
+.clock[data-t=warn] .clk-left{color:var(--warn)}.clock[data-t=over] .clk-left{color:var(--accent)}
+.clk-trk{width:70px;height:7px;border-radius:4px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden;display:block}
+.clk-trk u{display:block;height:100%;background:var(--ok);width:0}
+.clock[data-s=warn] .clk-trk u{background:var(--warn)}.clock[data-s=over] .clk-trk u{background:var(--accent)}
+#notes{position:fixed;left:16px;right:16px;bottom:74px;max-width:860px;margin:0 auto;padding:14px 18px;border-radius:14px;background:var(--ink);color:var(--bg);font-family:var(--f-body);font-size:16px;line-height:1.45;display:none;z-index:6}
+#notes b{color:var(--accent)}
+body.show-notes #notes{display:block}
+body.present #stage{bottom:0}
+body.present #bar{transform:translateY(100%);transition:transform .3s}
+body.present #bar:hover,body.present.bar-up #bar{transform:none}
+body.present .slide{border-radius:0;border:0;box-shadow:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="stage"><article id="slide" class="slide"></article></main>
+<div id="notes"></div>
+<footer id="bar">
+  <button type="button" id="prev" aria-label="Previous slide" title="Previous (left arrow)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <span id="count"></span>
+  <button type="button" id="next" class="pri" aria-label="Next slide" title="Next (right arrow)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  <span class="sp"></span>
+  <div class="clock" id="clock" data-t="ok" data-s="ok" title="Presenter clock: 4:00 talk, bar shows this slide's time budget">
+    <button type="button" id="clk-go" aria-label="Start or pause the clock"><span id="clk-ico">▶</span> <span class="clk-left" id="clk-left">4:00</span></button>
+    <span class="clk-trk"><u id="clk-bar"></u></span><span id="clk-s">0/15s</span>
+    <button type="button" id="clk-reset" aria-label="Reset the clock">reset</button>
+  </div>
+  <button type="button" id="btn-notes" class="ib" aria-label="Speaker notes" title="Speaker notes (N)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v12H9l-4 4z"/><path d="M9 8h6M9 12h4"/></svg></button>
+  <button type="button" id="btn-full" class="ib" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button type="button" id="btn-theme" class="ib" aria-label="Light or dark theme" title="Light or dark (T)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 010 16z" fill="currentColor"/></svg></button>
+</footer>
+<script src="data.js"></script>
+<script>
+{
+/* ================= measured results =================
+   CLS  : results/final/metrics/classification.json  (p = 0.005, 1M held-out test samples; d=3 final models, d=5 small-run models)
+   LOSS : results/final/metrics/loss_curves.json     (d=3, p=0.005, tuned + converged runs)
+   SEEDS: results/final/metrics/seeds.json           (d=3, 3 training seeds)
+   LC   : results/small/metrics/datasize.json + results/final/metrics/projection.json */
+const CLS = window.QEC.cls, LOSS = window.QEC.loss;
+const SEEDS = {p:[0.003,0.005,0.008], mw:[.00663,.01752,.04052],
+  mlp:[.00591,.01579,.03684], mlpsd:[.00002,.00009,.00013], cnn:[.00605,.01582,.03723], cnnsd:[.00011,.00016,.00019]};
+const LC = { mw:0.014183,
+  MLP:{n:[5e4,2e5,5e5,1e6,2e6], y:[.123,.0667,.0474,.0344,.024], fits:[[1.4825,-.492],[1.187,-.4434],[1.1402,-.4355]], cross:'6–7M'},
+  CNN:{n:[5e4,2e5,5e5,1e6,2e6], y:[.0772,.056,.0413,.0332,.0244], fits:[[.7915,-.3805],[.6385,-.3554],[.3605,-.3087]], cross:'9–14M'}};
+const COL = {MWPM:'var(--mw)', MLP:'var(--mlp)', CNN:'var(--cnn)', LogReg:'var(--gray)', 'Always-0':'var(--gray)'};
+const NAME = {MWPM:'<b class="mw">Matching</b>', MLP:'<b class="mlp">MLP</b>', CNN:'<b class="cnn">CNN</b>', LogReg:'Logistic reg.', 'Always-0':'Always “OK”'};
+const pct = (v, d=2) => (v*100).toFixed(d)+'%';
+const f3 = v => v.toFixed(3);
+const nf = v => v.toLocaleString('en-US');
+
+/* ================= small drawing kit ================= */
+let CID = 0;
+function frame(o){
+  const {W,H,L=56,R=14,T=12,B=44} = o;
+  const fx = o.xlog ? Math.log10 : v=>v, fy = o.ylog ? Math.log10 : v=>v;
+  const X = v => L + (fx(v)-fx(o.x[0]))/(fx(o.x[1])-fx(o.x[0]))*(W-L-R);
+  const Y = v => T + (1-(fy(v)-fy(o.y[0]))/(fy(o.y[1])-fy(o.y[0])))*(H-T-B);
+  const id = 'cp'+(++CID);
+  let s = `<defs><clipPath id="${id}"><rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}"/></clipPath></defs>`;
+  for (const [v,t] of (o.xt||[])) s += `<line class="gl" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}"/><text class="tk" x="${X(v)}" y="${H-B+18}" text-anchor="middle">${t}</text>`;
+  for (const [v,t] of (o.yt||[])) s += `<line class="gl" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tk" x="${L-8}" y="${Y(v)+4}" text-anchor="end">${t}</text>`;
+  s += `<line class="ax" x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}"/><line class="ax" x1="${L}" x2="${L}" y1="${T}" y2="${H-B}"/>`;
+  if (o.xl) s += `<text class="axl" x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle">${o.xl}</text>`;
+  if (o.yl) s += `<text class="axl" transform="translate(13 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle">${o.yl}</text>`;
+  return {X, Y, s, clip:`clip-path="url(#${id})"`, W, H, L, R, T, B};
+}
+const svg = (f, body, label) => `<svg width="${f.W}" height="${f.H}" viewBox="0 0 ${f.W} ${f.H}" role="img" aria-label="${label}">${f.s}${body}</svg>`;
+const path = (f, xs, ys, c, w=2.5, extra='') => `<path ${f.clip} d="M${xs.map((x,i)=>f.X(x).toFixed(1)+' '+f.Y(ys[i]).toFixed(1)).join(' L')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" ${extra}/>`;
+const dot = (f, x, y, c, r=6) => `<circle cx="${f.X(x)}" cy="${f.Y(y)}" r="${r}" fill="${c}" stroke="var(--surface)" stroke-width="2"/>`;
+
+/* toy example: 5 copies, alarms between neighbours */
+function bits(vals, alarms, flips=[], hidden=false){
+  let h = '<span class="bits">';
+  vals.forEach((v,i)=>{
+    h += `<i class="${hidden?'h':''} ${flips.includes(i)?'f':''}">${hidden?'?':v}</i>`;
+    if (i < vals.length-1) h += `<u class="${alarms[i]?'on':''}"></u>`;
+  });
+  return h + '</span>';
+}
+const alarmsOf = v => v.slice(1).map((x,i)=>x!==v[i]);
+
+/* training-loss chart */
+function lossChart(kind, label, color){
+  const h = LOSS[kind], n = h.train.length, ep = [...Array(n)].map((_,i)=>i+1);
+  const f = frame({W:520,H:390,L:58,x:[1,30],y:[.04,.07],
+    xt:[[1,'1'],[5,'5'],[10,'10'],[15,'15'],[20,'20'],[25,'25'],[30,'30']],
+    yt:[[.04,'.040'],[.05,'.050'],[.06,'.060'],[.07,'.070']], xl:'epoch', yl:'BCE loss'});
+  let s = '';
+  h.lr.forEach((v,i)=>{ if (i && v < h.lr[i-1]) s += `<line x1="${f.X(i+1)}" x2="${f.X(i+1)}" y1="${f.T}" y2="${f.H-f.B}" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="3 4"/>`; });
+  s += path(f, ep, h.train, color, 2.5, 'stroke-dasharray="7 5" opacity=".75"');
+  s += path(f, ep, h.val, color, 3);
+  s += dot(f, n, h.val[n-1], color, 7);
+  s += `<text x="${f.X(n)-6}" y="${f.Y(h.val[n-1])-14}" text-anchor="end" class="lbl" style="fill:var(--ink)">early stop, epoch ${n}</text>`;
+  s += `<text x="${f.X(2)}" y="${f.T+14}" class="tk">epoch 1 train loss ${h.train[0].toFixed(3)} (off scale)</text>`;
+  return svg(f, s, label+' training and validation loss by epoch');
+}
+
+/* ROC (zoomed) and PR for one distance */
+function rocChart(d){
+  const c = CLS[d];
+  const f = frame({W:362,H:380,L:52,x:[0,.04],y:[.8,1],
+    xt:[[0,'0'],[.01,'1%'],[.02,'2%'],[.03,'3%'],[.04,'4%']], yt:[[.8,'80%'],[.85,'85%'],[.9,'90%'],[.95,'95%'],[1,'100%']],
+    xl:'false-positive rate', yl:'true-positive rate (recall)'});
+  let s = '';
+  for (const k of ['LogReg','MLP','CNN']) s += path(f, c[k].roc[0], c[k].roc[1], COL[k], k==='LogReg'?2:2.8, k==='CNN'?'stroke-dasharray="7 4"':'');
+  const m = c.MWPM;
+  s += `<circle cx="${f.X(m.fpr_point)}" cy="${f.Y(m.tpr_point)}" r="7.5" fill="var(--mw)" stroke="var(--surface)" stroke-width="2.5"/>`;
+  s += `<text x="${f.X(m.fpr_point)+12}" y="${f.Y(m.tpr_point)+18}" class="lbl" style="fill:var(--mw)">Matching</text>`;
+  return svg(f, s, 'ROC curve, zoomed to the top-left corner');
+}
+function prChart(d){
+  const c = CLS[d];
+  const f = frame({W:362,H:380,L:52,x:[0,1],y:[0,1],
+    xt:[[0,'0'],[.25,'.25'],[.5,'.5'],[.75,'.75'],[1,'1']], yt:[[0,'0'],[.25,'.25'],[.5,'.5'],[.75,'.75'],[1,'1']],
+    xl:'recall', yl:'precision'});
+  const base = c.MLP.positives / c.MLP.n;
+  let s = `<line ${f.clip} x1="${f.X(0)}" x2="${f.X(1)}" y1="${f.Y(base)}" y2="${f.Y(base)}" stroke="var(--gray)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  s += `<text x="${f.X(.98)}" y="${f.Y(base)-7}" text-anchor="end" class="tk">chance = ${(base*100).toFixed(1)}% positives</text>`;
+  for (const k of ['LogReg','MLP','CNN']) s += path(f, c[k].pr[0], c[k].pr[1], COL[k], k==='LogReg'?2:2.8, k==='CNN'?'stroke-dasharray="7 4"':'');
+  const m = c.MWPM;
+  s += `<circle cx="${f.X(m.recall)}" cy="${f.Y(m.precision)}" r="7.5" fill="var(--mw)" stroke="var(--surface)" stroke-width="2.5"/>`;
+  s += `<text x="${f.X(m.recall)-12}" y="${f.Y(m.precision)+24}" text-anchor="end" class="lbl" style="fill:var(--mw)">Matching</text>`;
+  s += `<text x="${f.X(.42)}" y="${f.Y(.6)}" class="lbl" style="fill:var(--gray)">Logistic</text>`;
+  return svg(f, s, 'Precision-recall curve');
+}
+function confusion(name, cm){
+  const cell = (v, cls, lbl) => `<div class="c ${cls}">${nf(v)}<small>${lbl}</small></div>`;
+  return `<div><p class="cmt">${name}</p><div class="cm">
+    <span></span><span class="hd">predict OK</span><span class="hd">predict flipped</span>
+    <span class="rh">truly OK</span>${cell(cm.tn,'ok','true negative')}${cell(cm.fp,'bad','false alarm')}
+    <span class="rh">truly flipped</span>${cell(cm.fn,'bad','missed flip')}${cell(cm.tp,'ok','true positive')}</div></div>`;
+}
+
+/* % fewer errors than matching, d=3, mean ± std over seeds */
+function gainChart(){
+  const f = frame({W:430,H:340,L:50,B:44,x:[0,3],y:[0,14],yt:[[0,'0%'],[4,'4%'],[8,'8%'],[12,'12%']],
+    xl:'physical noise level p', yl:'fewer errors than matching'});
+  let s = '';
+  SEEDS.p.forEach((p,i)=>{
+    s += `<text class="tk" x="${f.X(i+.5)}" y="${f.H-f.B+18}" text-anchor="middle">${(p*100).toFixed(1)}%</text>`;
+    ['mlp','cnn'].forEach((k,j)=>{
+      const g = (SEEDS.mw[i]-SEEDS[k][i])/SEEDS.mw[i]*100, e = SEEDS[k+'sd'][i]/SEEDS.mw[i]*100;
+      const x0 = f.X(i+.5) + (j? 4 : -46), w = 42;
+      s += `<path d="M${x0} ${f.Y(0)} V${f.Y(g)+4} q0 -4 4 -4 h${w-8} q4 0 4 4 V${f.Y(0)} Z" fill="var(--${k})"/>`;
+      s += `<line x1="${x0+w/2}" x2="${x0+w/2}" y1="${f.Y(g+e)}" y2="${f.Y(g-e)}" stroke="var(--ink)" stroke-width="2"/>`;
+      s += `<line x1="${x0+w/2-6}" x2="${x0+w/2+6}" y1="${f.Y(g+e)}" y2="${f.Y(g+e)}" stroke="var(--ink)" stroke-width="2"/><line x1="${x0+w/2-6}" x2="${x0+w/2+6}" y1="${f.Y(g-e)}" y2="${f.Y(g-e)}" stroke="var(--ink)" stroke-width="2"/>`;
+      s += `<text x="${x0+w/2}" y="${f.Y(g+e)-7}" text-anchor="middle" class="tk" style="fill:var(--ink)">${g.toFixed(1)}</text>`;
+    });
+  });
+  return svg(f, s, 'Percent fewer errors than matching for MLP and CNN at three noise levels');
+}
+
+/* learning curve + projection, d=5 */
+function lcChart(){
+  const f = frame({W:620,H:400,L:62,R:12,x:[3e4,3e7],y:[.008,.16],xlog:true,ylog:true,
+    xt:[[1e5,'100k'],[1e6,'1M'],[1e7,'10M']], yt:[[.01,'1%'],[.02,'2%'],[.05,'5%'],[.1,'10%']],
+    xl:'training samples (log scale)', yl:'test error rate (log scale)'});
+  const X=f.X, Y=f.Y;
+  let s = `<rect x="${X(2e6)}" y="${f.T}" width="${f.W-f.R-X(2e6)}" height="${f.H-f.T-f.B}" fill="color-mix(in srgb,var(--warn) 9%,transparent)"/>`;
+  s += `<text x="${X(2e6)+10}" y="${f.T+20}" style="font-family:var(--f-mono);font-size:13.5px;font-weight:600;fill:var(--warn)">PROJECTED</text>`;
+  s += `<line x1="${f.L}" x2="${f.W-f.R}" y1="${Y(LC.mw)}" y2="${Y(LC.mw)}" stroke="var(--mw)" stroke-width="3"/>`;
+  s += `<text x="${f.L+8}" y="${Y(LC.mw)+20}" class="lbl" style="fill:var(--mw)">Matching (no training)</text>`;
+  for (const k of ['MLP','CNN']){
+    const c=COL[k], P=LC[k], xs=[];
+    for (let e=Math.log10(2e6); e<=Math.log10(3e7)+1e-9; e+=0.05) xs.push(10**e);
+    const ev = (n,[a,b]) => 10**(a+b*Math.log10(n));
+    const lo = xs.map(n=>Math.min(...P.fits.map(ab=>ev(n,ab)))), hi = xs.map(n=>Math.max(...P.fits.map(ab=>ev(n,ab))));
+    s += `<path d="M${xs.map((n,i)=>X(n)+' '+Y(hi[i])).join(' L')} L${xs.slice().reverse().map((n,i)=>X(n)+' '+Y(lo[lo.length-1-i])).join(' L')} Z" fill="${c}" opacity=".15"/>`;
+    const ab = P.fits[1];
+    s += `<path d="M${X(4e4)} ${Y(ev(4e4,ab))} L${X(2e6)} ${Y(ev(2e6,ab))}" stroke="${c}" stroke-width="2" opacity=".45"/>`;
+    s += `<path d="M${X(2e6)} ${Y(ev(2e6,ab))} L${X(3e7)} ${Y(ev(3e7,ab))}" stroke="${c}" stroke-width="3" stroke-dasharray="8 6"/>`;
+    P.n.forEach((n,i)=>{ s += `<circle cx="${X(n)}" cy="${Y(P.y[i])}" r="6.5" fill="${c}" stroke="var(--surface)" stroke-width="2.5"/>`; });
+    s += `<text x="${X(P.n[0])+(k==='MLP'?12:0)}" y="${k==='MLP'?Y(P.y[0])+5:Y(P.y[0])+26}" class="lbl" style="fill:${c}">${k}</text>`;
+  }
+  s += `<text x="${X(2e6)-6}" y="${f.H-f.B-8}" text-anchor="end" class="tk">measured ← | → extrapolated</text>`;
+  return svg(f, s, 'Error rate versus training samples, measured up to 2 million and extrapolated');
+}
+
+const bar = (label, val, max, color, txt) =>
+  `<div class="br"><span class="l">${label}</span><span class="t"><u style="width:${Math.min(100,val/max*100)}%;background:${color}"></u></span><em>${txt}</em></div>`;
+
+function metricsTable(d, lg){
+  const c = CLS[d], rows = ['Always-0','LogReg','MWPM','MLP','CNN'];
+  const best = {};
+  for (const m of ['accuracy','precision','recall','f1','roc_auc']) best[m] = Math.max(...rows.map(r=>c[r][m]??-1));
+  best.error = Math.min(...rows.map(r=>c[r].error));
+  const td = (r, m, fmt) => { const v = c[r][m]; if (v===undefined) return '<td class="muted">n/a</td>';
+    const isBest = Math.abs(v-best[m])<1e-12; const trap = r==='Always-0' && m==='accuracy';
+    return `<td class="${trap?'trap':isBest?'best':''}">${fmt(v)}</td>`; };
+  return `<table class="mt${lg?' lg':''}"><thead><tr><th>decoder</th><th>accuracy</th><th>error rate ↓</th><th>precision</th><th>recall</th><th>F1</th><th>ROC-AUC</th></tr></thead><tbody>${
+    rows.map(r=>`<tr class="${['MLP','CNN'].includes(r)?'us':''}"><td>${NAME[r]}</td>${td(r,'accuracy',v=>pct(v,1))}${td(r,'error',v=>pct(v,2))}${td(r,'precision',f3)}${td(r,'recall',f3)}${td(r,'f1',f3)}${td(r,'roc_auc',f3)}</tr>`).join('')
+  }</tbody></table>`;
+}
+
+/* ================= slides ================= */
+const S = [
+ {t:6, cls:'k-title', html:()=>`
+   <h1>Can a neural network fix a quantum computer’s mistakes?</h1>
+   <p class="t-sub">Learned decoders for quantum error correction: accuracy and robustness</p>
+   <p class="t-by"><b>Prathamesh Joshi</b><br>CISC 5800 Machine Learning · Fordham University · December 2026</p>`,
+  notes:`Quick question: can a neural network learn to fix a quantum computer’s mistakes, better than the standard algorithm?`},
+
+ {t:34, html:()=>`
+   <p class="tag">1 · The problem, in a toy version</p>
+   <h1>Protect one bit by copying it, then guess what went wrong</h1>
+   <div class="body" style="flex-direction:column;gap:16px;align-items:stretch">
+     <div class="steps">
+       <div class="step"><span class="num">① store</span><p>Keep one bit as 5 copies</p>${bits([0,0,0,0,0],[0,0,0,0])}</div>
+       <div class="arr">→</div>
+       <div class="step"><span class="num">② noise</span><p>Random copies flip. We <b>can’t look</b> at them: measuring a qubit destroys it.</p><span style="display:flex;align-items:center;gap:10px">${bits([1,0,0,0,0],[0,0,0,0],[0])}<span class="muted" style="font-size:14px;white-space:nowrap">hidden</span></span></div>
+       <div class="arr">→</div>
+       <div class="step"><span class="num">③ alarms</span><p>We may only ask each neighbour pair <b>“do you disagree?”</b> <span style="color:var(--accent)">●</span> = yes</p>${bits([0,0,0,0,0],[1,0,0,0],[],true)}</div>
+     </div>
+     <div class="cases">
+       <div class="case"><h3>Alarms ${bits([0,0,0,0,0],[1,0,0,0],[],true)}</h3>
+         <div class="ex win">${bits([1,0,0,0,0],[1,0,0,0],[0])}<span>1 flip → stored bit fine</span><span class="pr">∝ p &nbsp;✓</span></div>
+         <div class="ex">${bits([0,1,1,1,1],[1,0,0,0],[1,2,3,4])}<span>4 flips → stored bit wrong</span><span class="pr">∝ p⁴</span></div></div>
+       <div class="case"><h3>Alarms ${bits([0,0,0,0,0],[0,1,0,0],[],true)}</h3>
+         <div class="ex win">${bits([1,1,0,0,0],[0,1,0,0],[0,1])}<span>2 flips → stored bit fine</span><span class="pr">∝ p² &nbsp;✓</span></div>
+         <div class="ex">${bits([0,0,1,1,1],[0,1,0,0],[2,3,4])}<span>3 flips → stored bit wrong</span><span class="pr">∝ p³</span></div></div>
+     </div>
+   </div>
+   <p class="foot"><b>The decoder’s job:</b> from the alarms alone, decide <b>“is the stored bit wrong, yes or no?”</b> On a real chip the copies form a 2-D grid, alarms repeat every round and can themselves be faulty: <b>24 alarm bits</b> (small code) or <b>120</b> (larger code), and far more possible explanations.</p>`,
+  notes:`A quantum computer stores one bit spread over many noisy bits. Toy version: five copies. Noise flips some, and we <b>can’t look</b> at the copies, because measuring a qubit destroys it. We can only ask neighbours “do you disagree?” That gives alarms. Same alarms, two explanations: one flip, stored bit fine; or four flips, stored bit wrong. The decoder bets on the <b>more likely</b> one. Real chips: a 2-D grid, repeated in time, so 24 or 120 alarm bits.`},
+
+ {t:22, html:()=>`
+   <p class="tag">2 · The same problem, in ML terms</p>
+   <h1>Decoding is binary classification with free, perfect labels</h1>
+   <div class="body" style="flex-direction:column;gap:0;align-items:stretch">
+     <div class="flow"><span>x = alarm bits (24 or 120)</span><em>→</em><span class="m">decoder f(x)</span><em>→</em><span>ŷ = “is the stored bit wrong?”</span></div>
+     <div class="g3">
+       <div class="card"><span class="k">data</span><h3>Unlimited labelled examples</h3><p>A physics simulator (Stim) samples random faults and records the alarms <b>and</b> the true answer. We used 1–2M for training and a fresh 1M for testing.</p></div>
+       <div class="card hot"><span class="k">imbalance</span><h3>Accuracy is misleading</h3><p>Only 10% of examples are “wrong” (small code, p = 0.5%). Always answering “OK” scores <b>89.6% accuracy</b>. So we report error rate, precision, recall, F1 and AUC.</p></div>
+       <div class="card base"><span class="k">baseline to beat</span><h3><b class="mw">Matching</b> (MWPM)</h3><p>The standard algorithm. It finds the <b>single most likely</b> set of faults that explains the alarms, using the <b>true</b> noise model. No training.</p></div>
+     </div>
+     <p class="foot" style="margin-top:14px"><b>Headline metric: logical error rate</b> = share of test examples the decoder gets wrong (= 1 − accuracy). Physicists compare decoders by this number; <b>lower is better</b>.</p>
+   </div>`,
+  notes:`So in ML terms: input is the alarm bits, output is yes/no, “is the stored bit wrong?”. Labels are free and exact from a simulator. Watch the <b>class imbalance</b>: always saying “OK” is 89.6% accurate, so accuracy alone is useless; we report the full set. The opponent is <b>matching</b>, the standard algorithm, which is even given the true noise model.`},
+
+ {t:30, html:()=>`
+   <p class="tag">3 · Model choice and the idea behind it</p>
+   <h1>Why these three models, and why learning could beat matching</h1>
+   <div class="body" style="flex-direction:column;gap:0;align-items:stretch">
+     <div class="mods">
+       <div class="mod" style="--c:var(--gray)"><span class="role">the linear sanity check</span><h3>Logistic regression</h3>
+         <p>The answer is a <b>parity</b> of which copies flipped, like XOR. One straight line can’t separate XOR.</p>
+         <p class="exp"><b>Expect:</b> fails. Proves the task needs non-linearity.</p></div>
+       <div class="mod" style="--c:var(--mlp)"><span class="role">generic non-linear learner</span><h3>MLP</h3>
+         <p>3 hidden ReLU layers (256–512 units) can represent parity-like rules. 24–120 inputs is small enough to learn the whole mapping.</p>
+         <p class="exp"><b>Expect:</b> works; fastest to run.</p></div>
+       <div class="mod" style="--c:var(--cnn)"><span class="role">built-in locality</span><h3>3-D CNN</h3>
+         <p>A fault lights up <b>nearby</b> alarms in space and time. We lay alarms out as a time × row × column grid; one conv filter is a local pattern detector reused everywhere.</p>
+         <p class="exp"><b>Expect:</b> right prior, so fewer samples needed.</p></div>
+     </div>
+     <div class="why">
+       <div class="h">Why could learning win?</div>
+       <div class="c"><b>Matching keeps only the single best explanation.</b> The right answer adds up <b>all</b> explanations: many slightly-less-likely ones can outweigh one best one.</div>
+       <div class="c"><b>Matching assumes faults are independent.</b> Real faults are correlated (one fault can trip two kinds of alarm). A classifier trained with cross-entropy learns <b>P(wrong | alarms)</b> straight from data, correlations included.</div>
+     </div>
+   </div>`,
+  notes:`Why these three. <b>Logistic regression</b> is the sanity check: the answer is parity-like, XOR, so a linear model should fail. The <b>MLP</b> is the generic non-linear learner. The <b>CNN</b> matches the physics: faults cause nearby alarms in space and time, so local filters are the right prior. Why could ML beat matching at all? Matching takes the single best explanation and assumes independent faults. A classifier learns the actual probability, adding up every explanation and the correlations.`},
+
+ {t:20, html:()=>`
+   <p class="tag">4 · How the results were produced</p>
+   <h1>Pipeline: simulate, split, train, evaluate on held-out data, stress-test</h1>
+   <div class="body" style="flex-direction:column;gap:0;align-items:stretch">
+     <div class="pipe">
+       <div class="ps"><span class="n">1</span><h3>Simulate</h3><ul><li>Stim simulator</li><li>small code (24 inputs) and larger code (120)</li><li>3 noise levels: 0.3, 0.5, 0.8%</li></ul></div><div class="arr">→</div>
+       <div class="ps"><span class="n">2</span><h3>Split</h3><ul><li>train 1M / 2M</li><li>validation 100k</li><li>test 1M</li><li>separate random seeds, never reused</li></ul></div><div class="arr">→</div>
+       <div class="ps"><span class="n">3</span><h3>Train</h3><ul><li>Adam, binary cross-entropy</li><li>learning rate halves on plateau</li><li>early stop on val. loss</li><li>grid search: 3 learning rates × 3 dropouts</li></ul></div><div class="arr">→</div>
+       <div class="ps"><span class="n">4</span><h3>Evaluate</h3><ul><li>1M held-out test samples</li><li>error rate, precision, recall, F1, ROC/PR</li><li>3 training seeds</li></ul></div><div class="arr">→</div>
+       <div class="ps"><span class="n">5</span><h3>Stress-test</h3><ul><li>noise level shifts after training</li><li>one adversarial fault</li></ul></div>
+     </div>
+     <div class="chips"><span>no choice made on test data</span><span>every decoder scored on the same test samples</span><span>all runs converged, none hit the epoch cap</span><span>1M test → ±1–2% standard error</span><span>one RTX 3060 GPU</span></div>
+   </div>`,
+  notes:`The pipeline. Simulate; split into train, validation and test with separate seeds; train with Adam and cross-entropy, a learning-rate schedule and <b>early stopping</b>; pick hyperparameters by grid search on validation only; then score everything on a million held-out samples, over three seeds. Finally, two stress tests.`},
+
+ {t:14, html:()=>`
+   <p class="tag">5 · Training (small code, p = 0.5%)</p>
+   <h1>Both networks train to convergence and stop on their own</h1>
+   <p class="ans">Validation loss plateaus, the learning rate halves, and early stopping ends training before overfitting sets in.</p>
+   <div class="body" style="gap:22px">
+     <div class="pan"><h3><b class="mlp">MLP</b></h3>${lossChart('mlp','MLP','var(--mlp)')}</div>
+     <div class="pan"><h3><b class="cnn">CNN</b></h3>${lossChart('cnn','CNN','var(--cnn)')}</div>
+   </div>
+   <div class="legend" style="justify-content:center;margin-top:8px"><span><i class="dash" style="--c:var(--ink)"></i>training loss</span><span><i style="--c:var(--ink)"></i>validation loss</span><span><i class="dash" style="--c:var(--warn)"></i>learning rate halved</span><span><i class="dot" style="--c:var(--ink)"></i>early stop (4 epochs, no gain)</span></div>
+   <p class="src">results/final · tuned, converged runs · hyperparameters from the 3 × 3 grid (backup slide)</p>`,
+  notes:`Standard training curves. Validation loss flattens, the learning rate halves at each plateau, and early stopping ends training on its own, at epoch 27 and 25. Training loss keeps falling while validation flattens, the start of overfitting, and <b>early stopping</b> picks the best validation point.`},
+
+ {t:28, html:()=>`
+   <p class="tag">6 · Result: small code (24 inputs)</p>
+   <h1>Small code: the networks beat matching on every metric</h1>
+   <p class="ans">Lower error, higher precision, recall and F1 than matching, at all three noise levels and across training seeds.</p>
+   <div class="body" style="gap:22px;align-items:stretch">
+     <div class="pan" style="flex:1.45"><h3>Held-out test metrics, p = 0.5%</h3><span class="sub">1,000,000 test samples · 10.4% positives · green = best</span>
+       ${metricsTable('3',true)}
+       <p class="note"><b style="color:var(--accent)">Accuracy trap:</b> “always OK” reaches 89.6%, and logistic regression is <b>worse</b> than that: it can’t learn XOR. Matching outputs a yes/no, so it has no ROC-AUC.</p></div>
+     <div class="pan" style="flex:1"><h3>Fewer errors than matching</h3><span class="sub">mean ± std over 3 training seeds</span>
+       ${gainChart()}
+       <div class="legend"><span><i class="sq" style="--c:var(--mlp)"></i>MLP</span><span><i class="sq" style="--c:var(--cnn)"></i>CNN</span></div>
+       <p class="note">8–11% fewer errors at every noise level; the gain is ~10× the seed-to-seed spread.</p></div>
+   </div>
+   <p class="src">results/final · classification.json, seeds.json</p>`,
+  notes:`Results on the small code. Left, the standard table. Both networks win on <b>every metric</b>: error rate 1.57% versus matching’s 1.75%. Note the accuracy trap: “always OK” is 89.6% accurate, and logistic regression is even worse, exactly as predicted. Right: across all three noise levels the networks make <b>8 to 11% fewer errors</b>, and the error bars across seeds are tiny.`},
+
+ {t:22, html:()=>`
+   <p class="tag">7 · Beyond one threshold (small code, p = 0.5%)</p>
+   <h1>ROC, precision-recall, and where the errors are</h1>
+   <p class="ans">Matching is one point just under the network curves: at its false-alarm rate, the networks catch more real flips.</p>
+   <div class="body" style="gap:18px;align-items:stretch">
+     <div class="pan"><h3>ROC, zoomed to top-left</h3><span class="sub">AUC: MLP ${f3(CLS['3'].MLP.roc_auc)} · CNN ${f3(CLS['3'].CNN.roc_auc)} · logistic ${f3(CLS['3'].LogReg.roc_auc)}</span>${rocChart('3')}</div>
+     <div class="pan"><h3>Precision-recall</h3><span class="sub">average precision: MLP ${f3(CLS['3'].MLP.pr_auc)} · logistic ${f3(CLS['3'].LogReg.pr_auc)}</span>${prChart('3')}</div>
+     <div class="pan" style="width:320px"><h3>Confusion matrices</h3><span class="sub">counts out of 1M test samples</span>
+       <div class="cmw">${confusion('<b class="mw">Matching</b>',CLS['3'].MWPM.confusion)}${confusion('<b class="cnn">CNN</b>',CLS['3'].CNN.confusion)}</div>
+       <p class="note">CNN: ${nf(CLS['3'].MWPM.confusion.fp-CLS['3'].CNN.confusion.fp)} fewer false alarms and ${nf(CLS['3'].MWPM.confusion.fn-CLS['3'].CNN.confusion.fn)} fewer missed flips.</p></div>
+   </div>
+   <div class="legend" style="justify-content:center;margin-top:8px"><span><i style="--c:var(--mlp)"></i>MLP</span><span><i class="dash" style="--c:var(--cnn)"></i>CNN</span><span><i style="--c:var(--gray)"></i>logistic regression</span><span><i class="dot" style="--c:var(--mw)"></i>matching (one operating point)</span></div>`,
+  notes:`Same models, threshold-free view. Matching gives yes/no answers, so it is a single point; the networks give a probability, so they trace a curve. Matching’s point sits <b>just under the network curves</b>: at the same false-alarm rate the networks catch more flips, and at the default threshold they beat it on precision <b>and</b> recall, so it is not a threshold trade-off. The confusion matrices show the CNN cuts both false alarms and missed flips.`},
+
+ {t:28, html:()=>`
+   <p class="tag">8 · Result: larger code (120 inputs, p = 0.5%)</p>
+   <h1>Larger code: behind matching, and the learning curve says it’s data</h1>
+   <div class="body" style="gap:22px;align-items:stretch">
+     <div class="pan" style="flex:none">${lcChart()}
+       <div class="legend"><span><i class="dot" style="--c:var(--mlp)"></i>MLP measured</span><span><i class="dot" style="--c:var(--cnn)"></i>CNN measured</span><span><i class="dash" style="--c:var(--ink)"></i>power-law fit, extrapolated</span><span><i style="--c:var(--mw)"></i>matching</span></div></div>
+     <div style="display:flex;flex-direction:column;gap:12px;flex:1">
+       <div class="pan"><h3>Test metrics at 2M training samples</h3>
+         <table class="mt"><thead><tr><th>decoder</th><th>error ↓</th><th>F1</th><th>ROC-AUC</th></tr></thead><tbody>
+         ${['MWPM','MLP','CNN','LogReg'].map(r=>{const c=CLS['5'][r];return `<tr><td>${NAME[r]}</td><td class="${r==='MWPM'?'best':''}">${pct(c.error)}</td><td class="${r==='MWPM'?'best':''}">${f3(c.f1)}</td><td>${c.roc_auc?f3(c.roc_auc):'n/a'}</td></tr>`}).join('')}
+         </tbody></table></div>
+       <div class="big"><span>Data to catch matching <span class="pj">projected</span></span><b>≈ 6–14M samples</b><small>we trained on 2M. MLP ~${LC.MLP.cross}, CNN ~${LC.CNN.cross}; same order as published neural decoders</small></div>
+       <div class="big"><span>Training longer, measured (p = 0.3%)</span><b>0.80% → 0.44%</b><small>CNN error when trained to convergence; matching 0.33%</small></div>
+     </div>
+   </div>
+   <p class="src">dots measured; dashed lines and bands are power-law extrapolations (assume no error floor) · larger-code models from the 15-epoch run</p>`,
+  notes:`On the larger code, 120 inputs, the networks trail matching: 2.4% versus 1.4% error. But the <b>learning curve</b> on the left is still falling steeply at 2 million samples, no plateau. Extrapolating, and this is an <b>estimate</b>, they’d need roughly 6 to 14 million samples to catch up, which is what published neural decoders use. Training longer already nearly halved the CNN’s error.`},
+
+ {t:24, html:()=>`
+   <p class="tag">9 · Robustness (larger code)</p>
+   <h1>The learned decoders are brittle</h1>
+   <p class="ans">Matching shrugs off both tests. The networks degrade under noise drift, and one well-chosen fault fools them ~70% of the time.</p>
+   <div class="body" style="gap:22px;align-items:stretch">
+     <div class="pan" style="flex:1;gap:9px"><h3>Test 1 · noise changes after training</h3>
+       <div class="how"><b>HOW</b>train at noise 0.3%, then test at 0.8% (a drifting device). Error rate at 0.8%:</div>
+       ${bar(NAME.MWPM+'<small>tuned for 0.3%</small>',4.82,12,'var(--mw)','4.8%')}
+       ${bar(NAME.MLP+'<small>trained at 0.8% (reference)</small>',7.05,12,'color-mix(in srgb,var(--mlp) 45%,var(--surface))','7.1%')}
+       ${bar(NAME.MLP+'<small>trained at 0.3%</small>',10.74,12,'var(--mlp)','10.7%')}
+       ${bar(NAME.MLP+'<small>trained on mixed noise</small>',7.96,12,'var(--mlp)','8.0%')}
+       <p class="note">Matching barely notices. The MLP makes <b>52% more errors</b> than one trained at 0.8%; training on mixed noise levels fixes most of it.</p></div>
+     <div class="pan" style="flex:1;gap:9px"><h3>Test 2 · one adversarial fault</h3>
+       <div class="how"><b>HOW</b>for 1,000 test samples, try <b>every</b> single fault a real chip could produce; keep the one that fools the decoder most. Error rate:</div>
+       ${bar(NAME.MWPM+'<small>1 random fault</small>',3.5,100,'color-mix(in srgb,var(--mw) 45%,var(--surface))','3.5%')}
+       ${bar(NAME.MWPM+'<small>1 worst-case fault</small>',44.1,100,'var(--mw)','44%')}
+       ${bar(NAME.MLP+'<small>1 random fault</small>',6.7,100,'color-mix(in srgb,var(--mlp) 45%,var(--surface))','6.7%')}
+       ${bar(NAME.MLP+'<small>1 worst-case fault</small>',67.3,100,'var(--mlp)','67%')}
+       ${bar(NAME.CNN+'<small>1 random fault</small>',7.8,100,'color-mix(in srgb,var(--cnn) 45%,var(--surface))','7.8%')}
+       ${bar(NAME.CNN+'<small>1 worst-case fault</small>',71.2,100,'var(--cnn)','71%')}
+       <p class="note">Mixed-noise training does <b>not</b> help here (69–71%).</p></div>
+   </div>
+   <p class="src">results/small · noise_drift and attack metrics · error before any attack: 1.4–2.4%</p>`,
+  notes:`Two stress tests. <b>Noise shift</b>: train at low noise, test at high. Matching doesn’t care; the MLP gets 52% worse, though training on mixed noise mostly fixes it. <b>Adversarial</b>: we try every physically possible single fault and keep the most damaging. One fault fools the networks about 70% of the time versus 44% for matching, and the mixed-noise fix doesn’t help there.`},
+
+ {t:12, html:()=>`
+   <p class="tag">Takeaways</p>
+   <h1>What we learned</h1>
+   <div class="body">
+     <div class="tk3">
+       <div class="tw"><i>1</i><div><b>Small code: learning beats the standard algorithm</b><span>8–11% fewer errors than matching, better precision and recall, stable across seeds.</span></div></div>
+       <div class="tw"><i>2</i><div><b>Larger code: data is the bottleneck</b><span>Learning curve still falling at 2M samples; ≈ 6–14M projected to catch up.</span></div></div>
+       <div class="tw"><i>3</i><div><b>But learned decoders are brittle</b><span>Hurt more by noise drift, and one chosen fault fools them ~70% of the time.</span></div></div>
+     </div>
+   </div>
+   <p class="lim">Limits: simulated noise only · larger-code models mostly from a 15-epoch run · the 6–14M figure is an extrapolation</p>`,
+  notes:`Three takeaways. Small code: a plain network <b>beats</b> the standard algorithm. Larger code: <b>data</b> is the bottleneck. And learned decoders are <b>brittle</b>, which matters before they run real hardware. Thank you.`},
+
+ /* ---------------- backup (off the clock) ---------------- */
+ {t:0, bk:true, html:()=>`
+   <p class="tag">Setup details</p>
+   <h1>Exact settings</h1>
+   <div class="body"><div class="card" style="width:100%;padding:20px 26px"><div class="kv">
+     <b>code</b><span>rotated surface code, distance 3 (24 alarm bits) and 5 (120), rounds = distance, memory-Z experiment, Stim</span>
+     <b>noise</b><span>uniform circuit-level depolarizing, p ∈ {0.3%, 0.5%, 0.8%}</span>
+     <b>data</b><span>train 1M (d=3) / 2M (d=5) · validation 100k · test 1M per (distance, noise) · seeds derived from (distance, p, split)</span>
+     <b>MLP</b><span>3 hidden ReLU layers, 256 (d=3) / 512 (d=5) units, dropout</span>
+     <b>CNN</b><span>alarms scattered onto a time × row × column grid from Stim coordinates; 2 Conv3d layers (32 channels) + dense 256</span>
+     <b>logistic</b><span>scikit-learn, C = 1, 200k training samples</span>
+     <b>training</b><span>Adam, batch 1024, weight decay 1e-5, unweighted BCE · LR × 0.5 on plateau · early stop patience 4 · max 60 epochs</span>
+     <b>tuning</b><span>grid lr {3e-4, 1e-3, 3e-3} × dropout {0, 0.1, 0.2}, chosen by validation loss</span>
+     <b>matching</b><span>PyMatching on the circuit’s detector error model (true noise model)</span>
+     <b>attack</b><span>faults from the detector error model; XOR the fault’s alarm and label effect; exhaustive over single faults, greedy for 2+</span>
+   </div></div></div>`,
+  notes:`Backup: exact settings.`},
+ {t:0, bk:true, html:()=>`
+   <p class="tag">Hyperparameter tuning</p>
+   <h1>Grid search on validation loss (small code)</h1>
+   <div class="body"><img class="figimg" src="fig/tuning.png" alt="Validation loss heat maps over learning rate and dropout for MLP and CNN"></div>
+   <p class="src">results/final/figures/tuning.png · picks: MLP lr 1e-3 / dropout 0.2 · CNN lr 3e-3 / dropout 0</p>`,
+  notes:`Backup: tuning grid.`},
+ {t:0, bk:true, html:()=>`
+   <p class="tag">Model capacity (larger code)</p>
+   <h1>Bigger MLPs overfit: train error falls, test error doesn’t</h1>
+   <div class="body"><img class="figimg" src="fig/capacity.png" alt="Train and test error versus MLP width"></div>
+   <p class="src">results/small/figures/capacity.png · evidence that data, not model size, limits the larger code</p>`,
+  notes:`Backup: capacity sweep.`},
+ {t:0, bk:true, html:()=>`
+   <p class="tag">Larger-code ROC / PR</p>
+   <h1>Larger code: high AUC, but matching still wins at its operating point</h1>
+   <div class="body" style="gap:18px;align-items:stretch">
+     <div class="pan"><h3>ROC, zoomed</h3><span class="sub">AUC: MLP ${f3(CLS['5'].MLP.roc_auc)} · CNN ${f3(CLS['5'].CNN.roc_auc)}</span>${rocChart('5')}</div>
+     <div class="pan"><h3>Precision-recall</h3><span class="sub">22.9% positives</span>${prChart('5')}</div>
+     <div class="pan" style="width:320px"><h3>Confusion matrices</h3><span class="sub">counts out of 1M</span>
+       <div class="cmw">${confusion('<b class="mw">Matching</b>',CLS['5'].MWPM.confusion)}${confusion('<b class="mlp">MLP</b>',CLS['5'].MLP.confusion)}</div></div>
+   </div>`,
+  notes:`Backup: larger-code ROC and PR.`},
+ {t:0, bk:true, html:()=>`
+   <p class="tag">Noise drift, full grid</p>
+   <h1>Train at one noise level, test at another</h1>
+   <div class="body"><img class="figimg" src="fig/noise_drift.png" alt="Error rate for each training and test noise level"></div>
+   <p class="src">results/small/figures/noise_drift.png</p>`,
+  notes:`Backup: drift grid.`},
+ {t:0, bk:true, html:()=>`
+   <p class="tag">Attack curves</p>
+   <h1>Error rate vs number of inserted faults</h1>
+   <div class="body"><img class="figimg" src="fig/attack.png" alt="Error rate versus number of adversarial faults, random and worst-case"></div>
+   <p class="src">results/small/figures/attack.png · 2 chosen faults break the networks on ≥ 99% of samples</p>`,
+  notes:`Backup: attack curves.`},
+ {t:0, bk:true, html:()=>`
+   <p class="tag">Speed</p>
+   <h1>Decoding time per sample</h1>
+   <div class="body"><img class="figimg" src="fig/latency.png" alt="Decoding latency per sample"></div>
+   <p class="src">results/small/figures/latency.png · larger code, batched: MLP 0.19 µs (GPU), matching 2.5 µs (CPU), CNN 2.7 µs (GPU)</p>`,
+  notes:`Backup: latency.`}
+];
+
+/* ================= deck engine ================= */
+const $=id=>document.getElementById(id);
+const slideEl=$('slide'), stage=$('stage'), notes=$('notes');
+const MAIN=S.filter(s=>!s.bk).length;
+let cur=0;
+try{const h=parseInt((location.hash.match(/^#s(\d+)$/)||[])[1],10);if(h>=1&&h<=S.length)cur=h-1;}catch(e){}
+function fit(){const r=stage.getBoundingClientRect();const k=Math.min(r.width/1280,r.height/720);slideEl.style.zoom=k;}
+function render(){
+  const s=S[cur];
+  slideEl.className='slide '+(s.cls||'')+(s.bk?' bk':'');
+  slideEl.innerHTML=s.html();
+  notes.innerHTML=`<b>${s.bk?'backup':(cur+1)+'/'+MAIN+' · '+s.t+'s'}</b> ${s.notes}`;
+  $('count').innerHTML=s.bk?`<b>B${cur-MAIN+1}</b> backup`:`<b>${cur+1}</b> / ${MAIN}`;
+  $('prev').disabled=cur===0;$('next').disabled=cur===S.length-1;
+  try{history.replaceState(null,'','#s'+(cur+1));}catch(e){}
+  clk.slideStart=clk.elapsed();tick();
+}
+const go=d=>{const n=Math.max(0,Math.min(S.length-1,cur+d));if(n!==cur){cur=n;render();}};
+$('prev').addEventListener('click',()=>go(-1));$('next').addEventListener('click',()=>go(1));
+
+/* presenter clock: 4:00 total over the main slides, per-slide budget */
+const TOTAL=S.reduce((a,s)=>a+s.t,0);
+const clk={run:false,t0:0,acc:0,slideStart:0,elapsed(){return this.acc+(this.run?(performance.now()-this.t0)/1000:0);}};
+const fmt=s=>{const a=Math.abs(Math.round(s));return (s<0?'+':'')+Math.floor(a/60)+':'+String(a%60).padStart(2,'0');};
+function tick(){
+  const e=clk.elapsed(), left=TOTAL-e, sl=e-clk.slideStart, b=S[cur].t;
+  $('clk-left').textContent=fmt(left);
+  $('clock').dataset.t=left<0?'over':left<30?'warn':'ok';
+  $('clock').dataset.s=!b?'ok':sl>b?'over':sl>b*.8?'warn':'ok';
+  $('clk-bar').style.width=(b?Math.min(100,sl/b*100):0)+'%';
+  $('clk-s').textContent=b?Math.round(sl)+'/'+b+'s':'backup';
+  $('clk-ico').textContent=clk.run?'❚❚':'▶';
+}
+$('clk-go').addEventListener('click',()=>{if(clk.run){clk.acc=clk.elapsed();clk.run=false;}else{clk.t0=performance.now();clk.run=true;}tick();});
+$('clk-reset').addEventListener('click',()=>{clk.run=false;clk.acc=0;clk.slideStart=0;tick();});
+setInterval(()=>{if(clk.run)tick();},250);
+
+/* notes, fullscreen, theme */
+$('btn-notes').addEventListener('click',()=>document.body.classList.toggle('show-notes'));
+async function full(){try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch(e){document.body.classList.toggle('present');fit();}}
+document.addEventListener('fullscreenchange',()=>{document.body.classList.toggle('present',!!document.fullscreenElement);fit();});
+$('btn-full').addEventListener('click',full);
+function theme(){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark';}
+$('btn-theme').addEventListener('click',theme);
+let barTimer=null;
+document.addEventListener('mousemove',e=>{if(!document.body.classList.contains('present'))return;if(e.clientY>innerHeight-90){document.body.classList.add('bar-up');clearTimeout(barTimer);barTimer=setTimeout(()=>document.body.classList.remove('bar-up'),2000);}});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+  const k=e.key;
+  if(k==='ArrowRight'||k==='PageDown'||k===' '){e.preventDefault();go(1);}
+  else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();go(-1);}
+  else if(k==='Home'){cur=0;render();}else if(k==='End'){cur=MAIN-1;render();}
+  else if(k==='n'||k==='N')document.body.classList.toggle('show-notes');
+  else if(k==='f'||k==='F')full();
+  else if(k==='t'||k==='T')theme();
+});
+new ResizeObserver(fit).observe(stage);
+render();fit();
+}
+</script>
+</body>
+</html>

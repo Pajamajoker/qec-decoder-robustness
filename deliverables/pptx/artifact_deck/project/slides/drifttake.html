@@ -1,0 +1,10 @@
+<section id="drifttake">
+<p class="eyebrow">Result 2 · Robustness test A</p>
+<h2>Networks suffer under distribution shift; MWPM does not</h2>
+<div class="cards3" style="flex:1">
+<div class="card col"><h3 style="color:#2A78D6">MWPM</h3><p class="big" style="color:#2A78D6">≤ 7%</p><p>extra error with the wrong noise setting.</p><p style="margin-top:auto"><b>Why:</b> it only uses the noise level to weigh errors; the “fewest errors” rule barely changes.</p></div>
+<div class="card col"><h3 style="color:#D9561F">Networks</h3><p class="big" style="color:#D9561F">+34%</p><p>more mistakes: MLP trained at 0.3%, tested at 0.8%, vs one trained at 0.8%.</p><p style="margin-top:auto"><b>Why:</b> it learned the patterns of 0.3% noise; at 0.8% the inputs look different.</p></div>
+<div class="card col soft"><h3 style="color:#6C4AB6">Fix: mixed-noise training</h3><p class="big" style="color:#6C4AB6">1 model</p><p>trained on all three noise levels together.</p><p style="margin-top:auto"><b>Result:</b> close to, or better than, each specialist model at every noise level.</p></div>
+</div>
+<aside>About 30 seconds. MWPM barely cares: at most 7 percent extra error, because the noise level only changes its weights a little. The networks suffer: an MLP trained at 0.3 percent and tested at 0.8 makes 34 percent more mistakes than one trained at 0.8, because the inputs now look different from training. The simple fix works: train one model on all noise levels mixed together. It is close to each specialist everywhere.</aside>
+</section>

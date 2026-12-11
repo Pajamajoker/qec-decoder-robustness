@@ -1,0 +1,17 @@
+<section id="training">
+<p class="eyebrow">Training</p>
+<h2>How we trained and picked the models</h2>
+<div style="display:flex; gap:48px; align-items:flex-start">
+<div class="col" style="flex:1; gap:20px">
+<p><b>Loss:</b> binary cross-entropy, so the output is a probability</p>
+<p><b>Optimiser:</b> Adam, batch size 1024</p>
+<p><b>Learning rate:</b> halved when validation loss stops improving</p>
+<p><b>Early stopping:</b> stop after 4 epochs without improvement; keep the best weights</p>
+<p><b>Tuning:</b> grid search over learning rate × dropout, picked on validation loss, never on test</p>
+<p><b>Repeats:</b> 3 random seeds, to check results are not luck</p>
+</div>
+<img src="/_blob/39dd7d12114af3a7cce2b2e86d583e2e" alt="Training and validation loss curves for MLP and CNN on both chip sizes; all stop early between 25 and 45 epochs" style="width:920px; height:609px; object-fit:contain">
+</div>
+<p class="source">Plots: dashed = training loss, solid = validation loss; the two stay close, so no strong overfitting · one RTX 3060 GPU</p>
+<aside>About 30 seconds. Standard supervised training. Binary cross-entropy gives us a probability. Adam, with the learning rate halved when progress stalls, and early stopping that keeps the best weights. Hyperparameters are picked by grid search on the validation set only. We repeat key runs with three seeds. The loss curves show training and validation loss staying close, so the models are not badly overfitting.</aside>
+</section>

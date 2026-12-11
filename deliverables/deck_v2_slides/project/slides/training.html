@@ -1,0 +1,18 @@
+<section id="training">
+<p class="eb">Training</p>
+<h2>How we trained the networks</h2>
+<div class="trow" style="align-items:center">
+<div class="tlist">
+<p><b>Loss:</b> binary cross-entropy (for probabilities)</p>
+<p><b>Optimiser:</b> Adam, batch 1024</p>
+<p><b>Schedule:</b> halve learning rate when stuck</p>
+<p><b>Regularisation:</b> dropout, weight decay (L2), early stopping (keep the best epoch)</p>
+<p><b>Tuning:</b> grid search on validation only</p>
+</div>
+<div class="tfig">
+<img class="plot fragment" data-fragment-index="1" src="/_blob/3b2a91fe98103a0d0d6d3c04d5d8c714" alt="Training and validation loss vs epoch for MLP and CNN on the small (d = 3) and bigger (d = 5) chip; all stop early between 25 and 45 epochs" style="width:980px;height:650px">
+<p class="small fragment" data-fragment-index="2"><b>Takeaway:</b> curves fall and stay close → no strong overfitting; stops in 25–45 epochs</p>
+</div>
+</div>
+<aside>About 30 seconds. Standard supervised training. Binary cross-entropy is the usual loss for a yes/no probability. Adam is the optimiser, and we halve the learning rate when validation loss stops improving. For regularisation we use dropout, a small weight decay, and early stopping, which ends training when validation loss stops getting better and keeps the best weights. Hyperparameters come from a grid search on the validation set, never the test set. In the plots: top row is the small chip, bottom row the bigger chip; dashed is training loss, solid is validation loss, the dotted vertical lines are where the learning rate was halved, and the dot is the epoch we kept. The two curves stay close, so the models are not badly overfitting. Each epoch is a full pass over one to two million rows, so 45 epochs is close to 90 million examples seen.</aside>
+</section>

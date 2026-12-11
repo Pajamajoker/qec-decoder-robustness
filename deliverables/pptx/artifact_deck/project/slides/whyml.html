@@ -1,0 +1,15 @@
+<section id="whyml">
+<p class="eyebrow">The problem · Why ML?</p>
+<h2>Why not just use a lookup table?</h2>
+<p class="say" style="margin-bottom:40px">In the toy example we could simply count, for each x, how often y = 1, and store that in a table. That works only because the toy has very few possible inputs.</p>
+<table style="width:1300px">
+<tr><th>Code</th><th>Check bits in x</th><th>Possible inputs</th><th>Lookup table?</th></tr>
+<tr><td>Toy (5 copies)</td><td>4</td><td>2⁴ = 16</td><td>Easy</td></tr>
+<tr><td>Small chip</td><td>24</td><td>2²⁴ ≈ 17 million</td><td>Most rows never seen</td></tr>
+<tr><td>Bigger chip</td><td>120</td><td>2¹²⁰ ≈ 10³⁶</td><td>Impossible</td></tr>
+</table>
+<div class="card soft" style="margin-top:auto">
+<p><span class="kicker">So:</span> we need a model that <b>generalises</b> to inputs it has never seen, and outputs P(y = 1 | x). That is a supervised learning problem. Training data is free: a simulator generates millions of (x, y) pairs and knows the true y for each.</p>
+</div>
+<aside>About 25 seconds. A fair question: in the toy example, why not just make a lookup table from x to the most likely y? Because the real input space is huge. With 24 check bits there are 17 million possible inputs, and with 120 bits there are about 10 to the 36. We will never see most of them, so we need a model that generalises. That is exactly what supervised learning does, and the simulator gives us as many labelled examples as we want.</aside>
+</section>

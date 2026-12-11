@@ -1,0 +1,14 @@
+<section id="lcurve">
+<p class="eyebrow">Result 1 · Why we lose on the bigger chip</p>
+<h2>The bigger chip needs more data, not a bigger model</h2>
+<div style="display:flex; gap:48px; align-items:flex-start">
+<img src="/_blob/b267eb20bdbc92933577a693400de4c1" alt="Learning curve for the bigger chip: test error keeps falling as training rows grow from 50 thousand to 2 million, still above the MWPM line" style="width:960px; height:649px; object-fit:contain">
+<div class="col" style="flex:1; gap:24px">
+<div class="card"><p><b>What:</b> a learning curve: test error vs number of training rows (bigger chip).</p></div>
+<div class="card"><p><b>What we see:</b> error is still going down at 2M rows. The model has not run out of things to learn.</p></div>
+<div class="card"><p><b>Bigger model?</b> We tried wider MLPs: training error fell but test error did not. That is overfitting.</p></div>
+<div class="card soft"><p><b>So:</b> 120 input bits need more training data. With more data the gap to MWPM should shrink.</p></div>
+</div>
+</div>
+<aside>About 30 seconds. Why do we lose on the bigger chip? This learning curve shows test error against the amount of training data. It is still falling at 2 million rows, so more data would help. Making the model bigger does not: when we widened the MLP, training error dropped but test error stayed, which is overfitting. So the bottleneck is data, not model size.</aside>
+</section>

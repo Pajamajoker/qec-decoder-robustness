@@ -1,0 +1,38 @@
+<section id="problem">
+<p class="eb">The problem</p>
+<h2>Quantum chips make errors; we predict them</h2>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:40px">
+<div class="diag">
+<p class="lb" style="position:absolute;left:0;top:0">0</p>
+<p class="dlab" style="left:-10px;top:146px;width:152px">stored bit</p>
+<p class="arr" style="left:150px;top:36px;width:116px">→</p>
+<p class="dlab" style="left:138px;top:100px;width:140px">store ×5</p>
+<div class="strip" style="position:absolute;left:284px;top:16px;width:644px;height:100px">
+<p class="q md" style="left:0">0</p>
+<p class="q md" style="left:136px">0</p>
+<p class="q md" style="left:272px">0</p>
+<p class="q md" style="left:408px">0</p>
+<p class="q md" style="left:544px">0</p>
+<p class="q md e pop fragment" data-fragment-index="1" style="left:136px">1</p>
+</div>
+<p class="dlab red fragment" data-fragment-index="1" style="left:340px;top:128px;width:260px;font-weight:700">noise flips a copy</p>
+<div class="strip fragment" data-fragment-index="2" style="position:absolute;left:284px;top:196px;width:644px;height:70px">
+<p class="cb md on1" style="left:83px">1</p>
+<p class="cb md on1" style="left:219px">1</p>
+<p class="cb md" style="left:355px">0</p>
+<p class="cb md" style="left:491px">0</p>
+</div>
+<p class="fragment" data-fragment-index="2" style="position:absolute;left:968px;top:188px;width:690px;font-size:28px"><b class="acc">x = check bits</b>: XOR of neighbours, like ECC parity. Reading the copies would destroy them, so x is all we see.</p>
+<p class="arr fragment" data-fragment-index="4" style="left:948px;top:36px;width:116px">→</p>
+<p class="dlab fragment" data-fragment-index="4" style="left:912px;top:96px;width:160px">read at end<br>(majority)</p>
+<p class="lb fragment" data-fragment-index="4" style="position:absolute;left:1084px;top:0">0</p>
+<p class="dlab fragment" data-fragment-index="4" style="left:1240px;top:22px;width:424px;text-align:left;font-size:30px"><b class="grn">read-out ⊕ y = 0</b><br>matches the stored bit</p>
+</div>
+<div class="prow fragment" data-fragment-index="3" style="gap:36px">
+<p class="ybox">y = 0</p>
+<div style="display:flex;flex-direction:column;gap:6px"><p><b>Decoder sees only x</b> and predicts y: did the errors flip the stored bit? Here, no.</p><p class="small">If y = 1, we flip the read-out back.</p></div>
+</div>
+</div>
+<p class="pill fragment" data-fragment-index="5" style="align-self:center">Binary classification: x (24 or 120 check bits on a real chip) → y ∈ {0, 1}</p>
+<aside>About 40 seconds. We want to protect one bit. The chip stores it as five copies. Noise flips some copies, and we cannot simply look at them, because reading a qubit destroys it. What we can read are check bits, the XOR of neighbouring copies, like parity bits in ECC memory. That is our input x. From x alone, the decoder predicts y: did the errors flip the stored bit? Here, no, so y = 0. At the end we read the bit back by majority vote and apply the fix: read-out XOR y. Here that gives 0, which matches the stored bit. So the decoder is a binary classifier from x to y. In simulation we know the stored bit, so we know the true y for every example; those are our training labels. On real chips x has 24 or 120 bits, and a simulator gives us millions of labelled examples.</aside>
+</section>

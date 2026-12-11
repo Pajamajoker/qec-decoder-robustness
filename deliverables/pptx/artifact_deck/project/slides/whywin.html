@@ -1,0 +1,10 @@
+<section id="whywin">
+<p class="eyebrow">Our models</p>
+<h2>Why could a network beat MWPM at all?</h2>
+<div class="col" style="gap:28px">
+<div class="card"><h3 style="color:#6C4AB6">1 · MWPM keeps only one explanation</h3><p>It picks the single smallest set of errors. But many different error sets can explain the same check bits. The right answer adds up the probability of <b>all</b> of them, and a classifier estimates exactly that: P(y = 1 | x).</p></div>
+<div class="card"><h3 style="color:#6C4AB6">2 · MWPM makes simplifying assumptions</h3><p>It treats errors as independent and cannot use some correlations between them. A network has no such limit: it learns whatever patterns are in the data.</p></div>
+<div class="card soft"><h3 style="color:#6C4AB6">The catch</h3><p>A network needs lots of data and only knows what it saw in training. So we also test it on noise it was not trained on, and on worst-case inputs.</p></div>
+</div>
+<aside>About 30 seconds. Why would learning help at all? MWPM keeps only the single most likely set of errors, but the correct decision should add up all the possible explanations, and a classifier trained with cross-entropy estimates exactly that probability. MWPM also assumes errors are independent. A network has neither limitation. The catch is that a network depends on its training data, so later we test its robustness.</aside>
+</section>

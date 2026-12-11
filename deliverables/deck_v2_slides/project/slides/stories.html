@@ -1,0 +1,56 @@
+<section id="stories">
+<p class="eb">The problem · Why classification?</p>
+<h2>Same check bits, two possible stories</h2>
+<div class="toprow">
+<p class="lb sm">0</p>
+<p>Stored bit 0, kept as 0 0 0 0 0. Noise hits it. Two stories fit what we see:</p>
+</div>
+<div class="cards">
+<div class="card story">
+<h3>Story A: 2 flips · chance ≈ p²</h3>
+<div class="strip" style="width:438px;height:70px">
+<p class="q sm" style="left:0">0</p>
+<p class="q sm" style="left:92px">0</p>
+<p class="q sm" style="left:184px">0</p>
+<p class="q sm e" style="left:276px">1</p>
+<p class="q sm e" style="left:368px">1</p>
+</div>
+<div class="strip" style="width:438px;height:56px">
+<p class="cb sm" style="left:53px">0</p>
+<p class="cb sm" style="left:145px">0</p>
+<p class="cb sm on1" style="left:237px">1</p>
+<p class="cb sm" style="left:329px">0</p>
+</div>
+<div class="orow"><p class="lb sm">0</p><p><b class="grn">read-out 0: correct</b> → <b>y = 0</b></p></div>
+</div>
+<div class="card story fragment" data-fragment-index="1">
+<h3>Story B: 3 flips · chance ≈ p³</h3>
+<div class="strip" style="width:438px;height:70px">
+<p class="q sm e" style="left:0">1</p>
+<p class="q sm e" style="left:92px">1</p>
+<p class="q sm e" style="left:184px">1</p>
+<p class="q sm" style="left:276px">0</p>
+<p class="q sm" style="left:368px">0</p>
+</div>
+<div class="strip" style="width:438px;height:56px">
+<p class="cb sm" style="left:53px">0</p>
+<p class="cb sm" style="left:145px">0</p>
+<p class="cb sm on1" style="left:237px">1</p>
+<p class="cb sm" style="left:329px">0</p>
+</div>
+<div class="orow"><p class="lb sm bad">1</p><p><b class="red">read-out 1: wrong</b> → <b>y = 1</b> (flip back)</p></div>
+</div>
+</div>
+<div class="fragment" data-fragment-index="2" style="display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:20px">
+<p><b class="acc">Same x</b>: the check bits can’t tell these apart.</p>
+<p>The decoder must bet on the likelier story, and <b>that bet is y</b>.</p>
+</div>
+<div class="fragment" data-fragment-index="3" style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:16px">
+<div style="display:flex;gap:24px">
+<p class="pill mw">MWPM: fewest errors wins</p>
+<p class="pill nn">Network: learns which story is likelier on this chip</p>
+</div>
+<p class="small">So it can beat the fixed rule, but must re-learn when the noise changes (Result 2).</p>
+</div>
+<aside>About 25 seconds. Why is this a decision at all? These two stories give exactly the same check bits. In story A two copies flipped, the majority is still 0, and the read-out is correct. In story B three flipped, the majority is now 1, and the read-out is wrong. The check bits cannot tell them apart, so the decoder has to bet on the likelier story, and that bet is y. Two errors are far likelier than three, so here we bet y = 0. MWPM always bets on the fewest errors. Our networks learn the odds from data, which is why they can beat that fixed rule, and also why they suffer when the noise changes.</aside>
+</section>

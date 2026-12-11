@@ -1,0 +1,17 @@
+<section id="robust">
+<p class="eyebrow">Result 2 · Robustness test B</p>
+<h2>One well-chosen extra error fools the networks</h2>
+<div style="display:flex; gap:48px; align-items:flex-start">
+<img src="/_blob/5ff6dbfb7192953339862f65b4037629" alt="Error rate vs number of extra errors added: worst-case errors push the networks to about 60% error with one and near 100% with two; MWPM reaches 44% with one; random errors barely matter" style="width:1060px; height:455px; object-fit:contain">
+<div class="col" style="flex:1; gap:20px">
+<p><b>Bigger chip, one extra error:</b></p>
+<p>Random: MWPM 3.5% · MLP 5.1% · CNN 4.5%</p>
+<p>Worst-case: MWPM <b>44%</b> · MLP <b>62%</b> · CNN <b>61%</b></p>
+<p>Two worst-case errors: networks ≥ 99%</p>
+<p>Mixed-noise models: 60–62%, so <b>no protection</b></p>
+</div>
+</div>
+<div class="card soft" style="margin-top:28px"><p><span class="kicker">Why does MWPM fail 44% of the time too?</span> One extra error on top of the existing ones can push any decoder past what the code can correct. What matters is the gap: the networks are fooled much more easily, and the mixed-noise fix does not help here.</p></div>
+<p class="source">x-axis = number of extra errors added (“physical faults” in the plot) · y-axis = error rate · 1,000 test runs, p = 0.5%</p>
+<aside>About 30 seconds. Random extra errors barely matter for anyone. But the worst-case single error makes the networks wrong about 61 percent of the time. MWPM fails 44 percent of the time too, because one extra error can push any decoder past the limit of the code; what matters is the gap. Two worst-case errors break the networks almost completely, and the mixed-noise training does not help.</aside>
+</section>

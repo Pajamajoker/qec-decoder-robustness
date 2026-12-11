@@ -1,0 +1,19 @@
+<section id="robust">
+<p class="eb">Result 2 · Robustness</p>
+<h2>But the networks are more fragile than MWPM</h2>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:40px">
+<div style="display:flex;gap:24px;align-items:center">
+<p class="pill">Train at p = 0.3%</p>
+<p style="font-size:48px;color:#6C4AB6">→</p>
+<p class="pill bad">Test at p = 0.8%</p>
+<p class="mut" style="font-size:28px;margin-left:12px">noise drifts on real chips</p>
+</div>
+<div class="bars">
+<div class="br"><p class="lab fragment" data-fragment-index="1">MWPM</p><div class="bt fragment" data-fragment-index="1" style="width:168px;background:#2A78D6"><p>≤ 7%</p></div></div>
+<div class="br"><p class="lab fragment" data-fragment-index="1">MLP</p><div class="bt fragment" data-fragment-index="1" style="width:816px;background:#D9561F"><p>+34% mistakes</p></div></div>
+</div>
+<p class="fragment" data-fragment-index="2"><b>Fix:</b> train on all noise levels mixed: close to each specialist.</p>
+<p class="mut fragment" data-fragment-index="3">Also: one worst-case extra error fools the networks ~61% of the time vs 44% for MWPM, and mixed training does not help.</p>
+</div>
+<aside>About 35 seconds. A real chip’s noise drifts. Train at 0.3 percent, test at 0.8: MWPM barely changes, but the MLP makes 34 percent more mistakes. Training on mixed noise levels fixes this. We also tested worst-case errors: one well-chosen extra error fools the networks more often than MWPM, and that is not fixed.</aside>
+</section>

@@ -1,0 +1,24 @@
+<section id="xy">
+<p class="eyebrow">The problem · What are x and y?</p>
+<h2>A small example: what the classifier sees and predicts</h2>
+<p style="margin-bottom:28px">Store one bit as 5 copies: <b>0 → 00000</b>. Errors flip some copies. We can’t see the copies, only <b>check bits x<sub>i</sub> = b<sub>i</sub> ⊕ b<sub>i+1</sub></b> (XOR of neighbours). The label <b>y</b> = did the errors flip the stored bit (majority of copies is now 1)?</p>
+<div class="ex">
+<p class="hd"></p><p class="hd">Hidden copies (orange = error)</p><p class="hd">x: check bits (we see)</p><p class="hd">y: label (we predict)</p>
+<p class="lab">A</p>
+<div class="bits"><div class="bit">0</div><div class="bit err">1</div><div class="bit">0</div><div class="bit">0</div><div class="bit">0</div></div>
+<div class="bits"><div class="bit chk on">1</div><div class="bit chk on">1</div><div class="bit chk">0</div><div class="bit chk">0</div></div>
+<p class="ylab">1 error, majority still 0 → <b>y = 0</b> (not flipped)</p>
+<p class="lab">B</p>
+<div class="bits"><div class="bit err">1</div><div class="bit err">1</div><div class="bit err">1</div><div class="bit">0</div><div class="bit">0</div></div>
+<div class="bits"><div class="bit chk">0</div><div class="bit chk">0</div><div class="bit chk on">1</div><div class="bit chk">0</div></div>
+<p class="ylab">3 errors, majority now 1 → <b>y = 1</b> (flipped)</p>
+<p class="lab">C</p>
+<div class="bits"><div class="bit">0</div><div class="bit">0</div><div class="bit">0</div><div class="bit err">1</div><div class="bit err">1</div></div>
+<div class="bits"><div class="bit chk">0</div><div class="bit chk">0</div><div class="bit chk on">1</div><div class="bit chk">0</div></div>
+<p class="ylab">2 errors, majority still 0 → <b>y = 0</b> (not flipped)</p>
+</div>
+<div class="card soft" style="margin-top:auto">
+<p><span class="kicker">Look at B and C:</span> the <b>same x = 0010</b>, but <b>different y</b>. So x alone cannot always tell us y. The best we can do is guess the <b>more likely</b> y: errors are rare, so 2 errors (C) is more likely than 3 (B), and we guess y = 0.</p>
+</div>
+<aside>About 45 seconds. Here is exactly what x and y mean, on a toy code: one bit stored as five copies. Errors flip some copies, shown in orange. We cannot look at the copies; we only see check bits, the XOR of each pair of neighbours. That 0/1 vector is x. The label y asks: after these errors, has the stored bit flipped, meaning most copies are now 1? In A, one error, y is 0. In B, three errors, the majority is now 1, so y is 1. Now compare B and C: same check bits, different labels. So no rule on x is always right; we can only pick the more likely answer. Errors are rare, so two errors beats three, and we guess 0.</aside>
+</section>

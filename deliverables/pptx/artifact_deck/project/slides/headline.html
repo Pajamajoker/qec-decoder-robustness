@@ -1,0 +1,11 @@
+<section id="headline">
+<p class="eyebrow">Result 1 · Accuracy</p>
+<h2>Small chip: we win. Bigger chip: MWPM still wins.</h2>
+<div class="cards3" style="flex:1">
+<div class="card col"><p class="note">Small chip, p = 0.5%</p><p class="big" style="color:#138A60">1.57%</p><p>CNN error vs <b>1.75%</b> for MWPM</p><p style="margin-top:auto"><b>About 10% fewer mistakes</b> (relative), at all 3 noise levels. The MLP is almost the same.</p></div>
+<div class="card col"><p class="note">Bigger chip, p = 0.5%</p><p class="big" style="color:#2A78D6">1.42%</p><p>MWPM error vs <b>1.62%</b> for our CNN</p><p style="margin-top:auto"><b>CNN makes 14% more mistakes.</b> The MLP is further behind (2.07%).</p></div>
+<div class="card col"><p class="note">Linear model</p><p class="big" style="color:#5E6475">11.7%</p><p>logistic regression error on the small chip</p><p style="margin-top:auto"><b>Worse than always-0</b> (10.4%), as the XOR argument predicted.</p></div>
+</div>
+<div class="card soft" style="margin-top:24px"><p><span class="kicker">Honest takeaway:</span> real quantum computers need big chips, and that is exactly where MWPM still wins. Our win is on the small chip.</p></div>
+<aside>About 30 seconds. In numbers: on the small chip, our CNN makes 1.57 percent errors against 1.75 for MWPM, about ten percent fewer mistakes in relative terms, and this holds at every noise level. On the bigger chip, MWPM wins, 1.42 against 1.62. Logistic regression is even worse than always-0. To be honest about it: big chips are what matter in practice, and there MWPM still wins.</aside>
+</section>

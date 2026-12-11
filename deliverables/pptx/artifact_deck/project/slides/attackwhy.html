@@ -1,0 +1,11 @@
+<section id="attackwhy">
+<p class="eyebrow">Result 2 · Robustness test B</p>
+<h2>Adversarial examples: what is the worst case?</h2>
+<div class="wwh">
+<p class="k">What</p><p>Take a test run and add <b>one extra error</b>, chosen to fool the decoder as badly as possible.</p>
+<p class="k">Why</p><p>Not because someone attacks a quantum chip. Rare, unlucky error patterns do happen by chance. This stress test shows how badly a decoder can fail on them: the worst case, not the average.</p>
+<p class="k">How</p><p>White-box search: try <b>every</b> possible single error the chip could make, and keep the one that most increases the model’s loss. For 2–3 extra errors, add them one at a time (greedy).</p>
+<p class="k">Fair?</p><p>Yes. We add real, physically possible errors, not random bit flips in x, so every input is one the chip could actually produce.</p>
+</div>
+<aside>About 30 seconds. Second robustness test: adversarial examples. We take a test run and add one extra error, picked to fool the decoder as much as possible. Nobody is attacking the chip; the point is that rare, unlucky error patterns happen by chance, and this tells us how badly a decoder can fail on them. We search every possible single error and keep the worst one. Importantly, we add real errors, not arbitrary bit flips, so the input is always physically possible.</aside>
+</section>

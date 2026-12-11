@@ -1,0 +1,12 @@
+<section id="imbalance">
+<p class="eyebrow">Dataset</p>
+<h2>The classes are imbalanced: most runs have y = 0</h2>
+<div style="display:flex; gap:56px; align-items:flex-start">
+<img src="/_blob/8cc64a4d92021086515f3af1cb6d3e06" alt="Bar chart of the share of runs with y = 1: 7, 10, 16% on the small chip and 15, 23, 31% on the bigger chip, at noise 0.3, 0.5, 0.8%" style="width:820px; height:592px; object-fit:contain">
+<div class="col" style="flex:1; gap:28px">
+<div class="card"><h3 style="color:#6C4AB6">Why it matters</h3><p>A model that always says y = 0 is already 69–93% accurate, yet it is useless. So accuracy alone can mislead; we also report precision, recall, F1 and AUC.</p></div>
+<div class="card"><h3 style="color:#6C4AB6">Why is y = 1 more common on the bigger chip?</h3><p>y counts flips <b>before</b> any correction. A bigger chip has more qubits and runs more rounds, so more raw errors happen. But it also has more check bits, so the errors are easier to correct.</p></div>
+</div>
+</div>
+<aside>About 30 seconds. Flips are the minority class: 7 to 31 percent of runs. So always predicting zero already looks 69 to 93 percent accurate, which is why we also use F1 and AUC. You might expect a bigger chip to have fewer flips. But the label counts flips before correction: a bigger chip has more qubits and more rounds, so more raw errors, and it also has more check bits, so it can correct them better. You will see that on the results slide.</aside>
+</section>

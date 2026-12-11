@@ -1,0 +1,17 @@
+<section id="baselines">
+<p class="eyebrow">Baselines</p>
+<h2>What we compare against</h2>
+<div class="cards3" style="flex:1">
+<div class="card col"><h3><span style="color:#8E8E95">●</span> Always-0</h3>
+<p><b>What:</b> always predicts “no flip”.</p>
+<p><b>Why:</b> shows the accuracy you get by doing nothing (the majority class).</p></div>
+<div class="card col"><h3><span style="color:#8E8E95">●</span> Logistic regression</h3>
+<p><b>What:</b> a linear classifier on the 24 or 120 bits.</p>
+<p><b>Why:</b> tests whether a straight-line boundary is enough. We expect it to fail: flipping one input bit can flip the answer, which is XOR-like behaviour, and a linear model cannot learn XOR.</p></div>
+<div class="card col" style="border:3px solid #2A78D6"><h3><span style="color:#2A78D6">●</span> MWPM</h3>
+<p><b>What:</b> the standard non-ML algorithm used in the field.</p>
+<p><b>How:</b> it finds the <b>fewest errors</b> that explain the check bits, using a graph algorithm (minimum-weight perfect matching). That is the rule from case C.</p>
+<p><b>Why:</b> the one to beat. No training; it is given the true noise level.</p></div>
+</div>
+<aside>About 35 seconds. Always-0 shows what doing nothing looks like. Logistic regression tests whether a linear model is enough; it should fail, because the problem is XOR-like. MWPM is what real systems use. It looks at the check bits and finds the smallest set of errors that explains them, which is exactly the “two errors is more likely than three” rule from the toy example. It needs no training and is given the exact noise level, so it is a strong baseline.</aside>
+</section>

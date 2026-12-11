@@ -1,0 +1,288 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\newcommand{\ler}{\mathrm{LER}}
+
+\begin{document}
+
+\title{Robustness of Learned Decoders for Quantum Error Correction: Accuracy, Data Requirements, Noise Drift, and Physical-Fault Attacks}
+
+\author{\IEEEauthorblockN{Prathamesh Joshi}
+\IEEEauthorblockA{CISC 5800 Machine Learning, Final Project\\
+Fordham University, New York, NY, USA\\
+pj43@fordham.edu\\
+Code: \url{https://github.com/Pajamajoker/qec-decoder-robustness}}}
+
+\maketitle
+
+\begin{abstract}
+Decoding a quantum error-correcting code is a binary classification problem. From the syndrome a quantum memory reports, predict whether the stored logical bit has flipped. We train logistic regression, a multilayer perceptron (MLP) and a 3D convolutional network (CNN) on syndromes of the rotated surface code under circuit-level depolarizing noise, simulated with Stim. We compare them with minimum-weight perfect matching (MWPM), the standard hand-designed decoder, which is given the exact noise model. On the distance-3 code both networks make 8--11\% fewer logical errors than MWPM at every noise level, consistently across three training seeds. On the distance-5 code the best networks make 1.10--1.22$\times$ as many errors as MWPM. A capacity sweep, a learning curve and a capped-versus-converged comparison all point to training data, not model capacity, as the bottleneck. A power-law extrapolation puts the break-even point at roughly $10^7$ samples. We then test robustness. Networks trained at one noise rate degrade by up to 36\% when tested at a higher one, while MWPM stays within 7\%; training on a mixture of noise rates removes this gap. Under an attacker who may insert only \emph{physically realizable} faults, a single worst-case fault makes the distance-5 networks fail on 60--62\% of inputs, against 44\% for MWPM. Noise-augmented training gives no protection against this attack.
+\end{abstract}
+
+\begin{IEEEkeywords}
+quantum error correction, surface code, neural decoders, distribution shift, adversarial robustness, learning curves
+\end{IEEEkeywords}
+
+%======================================================================
+\section{Introduction}
+%======================================================================
+Physical qubits fail often, so a fault-tolerant quantum computer stores each logical qubit redundantly across many physical qubits using an error-correcting code such as the surface code~\cite{dennis2002,fowler2012}. The code cannot be read directly. Instead it is measured repeatedly through \emph{parity checks}, and a classical \emph{decoder} must infer from the check outcomes whether the logical information has been corrupted. The decoder runs continuously, so its accuracy sets the logical error rate of the whole machine.
+
+The standard decoder is minimum-weight perfect matching (MWPM)~\cite{dennis2002,edmonds1965,higgott2025sparse}. It needs no training data, but it assumes independent errors and a known noise model. Learned decoders drop both assumptions. Neural networks have matched or beaten MWPM on simulated codes~\cite{torlai2017,varsamopoulos2018,chamberland2018,lange2023gnn,varbanov2025} and on hardware data~\cite{bausch2024}. Their accuracy is well studied. Their \emph{robustness} is not. A decoder deployed on hardware faces noise rates that drift over time, and its errors are adversarial in the sense that a single unlucky physical fault in the wrong place can cause a logical failure.
+
+This project asks four questions:
+\begin{itemize}
+\item \textbf{RQ1 (accuracy):} Can simple learned classifiers beat MWPM, and how does the answer change with code size?
+\item \textbf{RQ2 (data vs.\ capacity):} When they lose, is the limit model capacity or training data?
+\item \textbf{RQ3 (distribution shift):} How much does a decoder degrade when the physical noise rate differs from the one it was trained or calibrated for, and does noise-augmented training help?
+\item \textbf{RQ4 (adversarial faults):} How many worst-case \emph{physical} faults does it take to break each decoder?
+\end{itemize}
+
+Our contributions are: (i) a reproducible pipeline (one command, JSON configs) that trains and evaluates four learned decoders against MWPM on $10^6$-shot test sets; (ii) evidence from three independent diagnostics that the distance-5 networks are data-limited, with a hedged extrapolation of the data needed; (iii) a noise-drift study showing an asymmetry, where training at higher noise transfers downward but not upward; and (iv) a physically constrained adversarial threat model, under which every attacked input is one that real hardware can produce, and a direct comparison of the networks' and MWPM's worst-case single-fault vulnerability.
+
+%======================================================================
+\section{Background and Related Work}
+\label{sec:bg}
+%======================================================================
+\textbf{Surface code and syndromes.} We use the rotated surface code of distance $d$, a $d\times d$ grid of data qubits with $d^2-1$ parity checks, in a memory experiment of $d$ rounds. A \emph{detection event} fires when a check's outcome changes between rounds. The decoder's input is therefore a sparse bit-vector with one entry per (check, round), giving 24 bits at $d=3$ and 120 bits at $d=5$. Its target is one bit: whether the logical observable flipped. A distance-$d$ code tolerates any $\lfloor (d-1)/2\rfloor$ faults, so one fault at $d=3$ and two at $d=5$.
+
+\textbf{MWPM.} Each possible fault flips a fixed set of detection events. MWPM builds a graph whose nodes are detectors and whose edge weights are log-likelihoods of faults. It then pairs up the observed detection events along the minimum-weight paths~\cite{dennis2002,edmonds1965}. PyMatching~\cite{higgott2025sparse} derives the graph from the circuit's exact noise model. MWPM approximates the \emph{most likely error}, not the most likely \emph{logical class}. It also discards correlations, such as $Y$ errors that trigger both $X$- and $Z$-type checks. A learned decoder that estimates $P(y\mid x)$ directly can therefore beat it in principle.
+
+\textbf{Learned decoders.} Feedforward and convolutional decoders for small surface codes~\cite{torlai2017,varsamopoulos2018,chamberland2018}, graph neural networks~\cite{lange2023gnn}, recurrent decoders~\cite{varbanov2025} and a transformer trained on Google's hardware data~\cite{bausch2024} have all matched or exceeded MWPM. The larger models use $10^7$--$10^8$ training samples.
+
+\textbf{Robustness.} Distribution shift~\cite{hendrycks2019} and adversarial examples~\cite{goodfellow2015,madry2018} are well-known failure modes of neural networks. For QEC decoders, recent work perturbs syndrome bits directly~\cite{lenssen2025} or uses reinforcement learning to search for failures~\cite{ikeda2025}. Flipping syndrome bits directly can produce syndromes that no physical fault configuration generates. Our attacker instead inserts faults drawn from the circuit's own detector error model, so every perturbed input is physically valid and its label is updated consistently.
+
+%======================================================================
+\section{Problem Formulation}
+%======================================================================
+Let $\mathcal{D}_p$ be the joint distribution of detection events $x\in\{0,1\}^n$ and logical flip $y\in\{0,1\}$ produced by the noisy circuit at physical error rate $p$. A decoder is a classifier $f:\{0,1\}^n\to\{0,1\}$. The quantity that matters physically is the \emph{logical error rate}
+\begin{equation}
+\ler_p(f)=\Pr_{(x,y)\sim\mathcal{D}_p}\left[f(x)\neq y\right],
+\end{equation}
+which is the 0--1 risk. The Bayes-optimal decoder thresholds $P(y=1\mid x)$ at $1/2$. We therefore train with unweighted binary cross-entropy, which yields calibrated probabilities, and threshold at 0.5. The classes are imbalanced (6.5--31\% positives, Table~\ref{tab:data}), but reweighting them would move the threshold away from the Bayes rule and \emph{increase} $\ler$. Instead we report the majority-class rate (``always predict no flip'') as the trivial baseline. Because $y$ behaves like a parity of many input bits, the problem is not linearly separable, and a linear model should not beat the prior.
+
+\textbf{Distribution shift.} A decoder fitted at rate $p$ is evaluated by $\ler_{p'}(f_p)$ for $p'\neq p$.
+
+\textbf{Adversarial faults.} Let $\mathcal{F}$ be the set of single fault mechanisms in the circuit's detector error model. Fault $e$ flips detector set $D_e$ and logical bit $L_e$. An attacker with budget $k$ chooses $e_1,\dots,e_k\in\mathcal{F}$ per sample, giving $x'=x\oplus D_{e_1}\oplus\dots\oplus D_{e_k}$ and $y'=y\oplus L_{e_1}\oplus\dots\oplus L_{e_k}$. The adversarial error rate is $\ler^{(k)}(f)=\mathbb{E}\,[\max_{e_{1:k}}\mathbf{1}\{f(x')\neq y'\}]$. Unlike $\ell_p$-bounded attacks, the true label moves with the input. The attacker therefore cannot simply hide a logical flip, and must find a fault that the decoder misreads.
+
+%======================================================================
+\section{Data}
+%======================================================================
+Syndromes are sampled with Stim~\cite{gidney2021stim} from the circuit \texttt{surface\_code:rotated\_memory\_z} with $d$ rounds and uniform circuit-level depolarizing noise of strength $p$. The noise acts after every Clifford gate, on data qubits before each round, on measurement and on reset. We use $d\in\{3,5\}$ and $p\in\{0.003, 0.005, 0.008\}$, a range around typical hardware error rates that includes points where MWPM's logical error rate spans an order of magnitude. Each (distance, noise, split) triple has its own random seed, so train, validation and test sets are independent draws (Table~\ref{tab:data}). The validation set is used for early stopping and hyperparameter selection. The test set was never used for any modelling choice.
+
+\begin{table}[t]
+\caption{Datasets (per noise rate). Positive rate = fraction of samples whose logical bit flipped.}
+\label{tab:data}
+\centering
+\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+$d$ & inputs & train & val & test & positive rate ($p$=.003/.005/.008)\\
+\midrule
+3 & 24  & 1M & 100k & 1M & 0.065 / 0.104 / 0.156\\
+5 & 120 & 2M & 100k & 1M & 0.155 / 0.229 / 0.314\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+%======================================================================
+\section{Methods}
+%======================================================================
+\subsection{Decoders}
+\textbf{Baselines.} \emph{Always-0} predicts the majority class, so its error rate equals the class prior. \emph{Logistic regression} (scikit-learn~\cite{pedregosa2011}, $C=1$, 200k training samples) tests linear separability. \emph{MWPM} uses PyMatching~\cite{higgott2025sparse} with a matching graph built from the exact detector error model at the evaluated (or, in the drift study, the assumed) noise rate.
+
+\textbf{MLP.} Three hidden ReLU layers with dropout, 256 units at $d=3$ (138k parameters) and 512 units at $d=5$ (588k), and a single logit output.
+
+\textbf{3D CNN.} We place each detector at its (time, row, column) cell using Stim's detector coordinates, which gives a sparse 3D volume. Two $3\times3\times3$ convolutions with 32 channels each are followed by a 256-unit dense head (553k parameters at $d=3$, 1.8M at $d=5$). We deliberately avoid global pooling: the code's boundaries matter for decoding, so the model should not be translation-invariant.
+
+\textbf{Noise-augmented variants.} An MLP and a CNN are also trained on an equal mixture of the three noise rates, with the same total sample budget as a single-rate model. They are the candidate defence for RQ3 and RQ4.
+
+\subsection{Training protocol}
+\label{sec:train}
+All networks are trained in PyTorch~\cite{paszke2019} with Adam~\cite{kingma2015} (weight decay $10^{-5}$) and batch size 1024. The learning rate is halved whenever validation loss fails to improve (minimum $10^{-5}$). Early stopping uses a patience of 4 epochs, with a cap of 60 epochs, and restores the best weights. Learning rate and dropout are chosen by grid search on validation \emph{loss} at $p=0.005$: a $3\times3$ grid $\{3\!\cdot\!10^{-4},10^{-3},3\!\cdot\!10^{-3}\}\times\{0,0.1,0.2\}$ for both MLPs and the $d=3$ CNN, and a $2\times2$ subgrid for the more expensive $d=5$ CNN. The $d=5$ searches used training subsets (1M samples for the MLP, 500k for the CNN). The selected values are $(10^{-3},0.2)$ and $(3\!\cdot\!10^{-3},0.2)$ for the $d=3$ and $d=5$ MLPs, and $(3\!\cdot\!10^{-3},0)$ for both CNNs. Several winners lie on the edge of the grid, which we note as a limitation. The $d=3$ models were retrained with three seeds at every noise rate, and the $d=5$ models with three seeds at $p=0.005$. Training ran on one RTX~3060 GPU. To fit the compute budget, the $d=5$ runs at $p\in\{0.005,0.008\}$ used bf16 mixed precision and a wall-clock budget per model (270\,s MLP, 390\,s CNN). Four of these runs stopped on the budget rather than by early stopping: both augmented models, one MLP seed, and the $d=5$, $p=0.008$ CNN. The first attempt at that CNN diverged to the prior and was retrained.
+
+An earlier development run (``small'') used the same data with hand-picked hyperparameters and a fixed 15-epoch cap. We use it only for the capacity sweep and the learning curve (Section~\ref{sec:data}). Comparing it with the final run also measures how much full training matters.
+
+\subsection{Robustness experiments}
+\textbf{Noise drift.} Every decoder trained (or, for MWPM, calibrated) at each $p$ is tested at all three noise rates.
+
+\textbf{Attacks.} We enumerate all single fault mechanisms in Stim's detector error model (1,677 at $d=5$). For each network we use a white-box greedy attack. At each step it tries every candidate fault on every sample and keeps the one that maximizes the model's cross-entropy against the \emph{updated} label $y'$. A misclassified sample has higher loss than any correctly classified one, so at $k=1$ this search finds a failing fault whenever one exists: it is exhaustive. For MWPM we search all single faults exhaustively for one that makes matching fail. At $k=1$ both decoders therefore face their own exact worst-case fault, and the comparison is fair. For $k\ge2$ the network attack is greedy, and MWPM is evaluated on the inputs crafted against the networks (transfer). As a control, we also insert $k$ uniformly random faults. Attacks use the first 2,000 ($d=3$) or 1,000 ($d=5$) test samples at $p=0.005$.
+
+\subsection{Metrics}
+The primary metric is $\ler$ on $10^6$ test shots, with binomial standard error $\sqrt{\ler(1-\ler)/N}\le 2\times10^{-4}$. Seed-to-seed standard deviation measures training variance. For a fuller classification picture we also report precision, recall, $F_1$, ROC-AUC and PR-AUC. MWPM outputs hard decisions only, so it has no AUC.
+
+%======================================================================
+\section{Results}
+%======================================================================
+\subsection{RQ1: Accuracy}
+\begin{table}[t]
+\caption{Test logical error rate, $d=3$ ($10^6$ shots each; binomial s.e.\ $\le$\,0.0002). Networks: mean\,$\pm$\,std over 3 training seeds. Bold: best.}
+\label{tab:d3}
+\centering
+\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Decoder & $p=0.003$ & $p=0.005$ & $p=0.008$\\
+\midrule
+Always-0 & 0.0652 & 0.1041 & 0.1564\\
+Logistic reg. & 0.0787 & 0.1171 & 0.1658\\
+MWPM & 0.00663 & 0.01752 & 0.04052\\
+MLP & \textbf{0.00591}{\scriptsize$\pm$.00002} & \textbf{0.01579}{\scriptsize$\pm$.00009} & \textbf{0.03684}{\scriptsize$\pm$.00013}\\
+CNN & 0.00605{\scriptsize$\pm$.00011} & 0.01582{\scriptsize$\pm$.00016} & 0.03723{\scriptsize$\pm$.00019}\\
+\midrule
+MLP vs.\ MWPM & $-10.9\%$ & $-9.9\%$ & $-9.1\%$\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{seeds.png}
+\caption{Seed variation. Dots: individual training seeds; squares: mean\,$\pm$\,1 std; dashed: MWPM. At $d=3$ (first three panels) every seed of both networks beats MWPM, by several times the seed spread. At $d=5$, $p=0.005$ (right), both networks are above MWPM, and the CNN varies much more across seeds.}
+\label{fig:seeds}
+\end{figure*}
+
+\textbf{Distance 3.} Both networks beat MWPM at every noise rate (Table~\ref{tab:d3}): the MLP by 9--11\% and the CNN by 8--10\%. The gap to MWPM is 5--36$\times$ the seed-to-seed standard deviation and at least 7 binomial standard errors (Fig.~\ref{fig:seeds}). This is consistent with Section~\ref{sec:bg}: at $d=3$ the networks can learn correlations that matching discards. Logistic regression is \emph{worse than the prior} at every point, which confirms that the target is not linearly separable.
+
+\begin{table}[t]
+\caption{Test logical error rate, $d=5$ ($10^6$ shots each), final run, seed 0. Aug = trained on the mixture of all three noise rates. Last row: best learned decoder divided by MWPM. $^\dagger$Stopped by the time budget (Sec.~\ref{sec:train}). Three seeds at $p=0.005$: MLP $0.02059\pm0.00048$, CNN $0.01803\pm0.00196$.}
+\label{tab:d5}
+\centering
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Decoder & $p=0.003$ & $p=0.005$ & $p=0.008$\\
+\midrule
+Always-0 & 0.1548 & 0.2287 & 0.3136\\
+Logistic reg. & 0.1622 & 0.2349 & 0.3185\\
+MWPM & \textbf{0.00331} & \textbf{0.01418} & \textbf{0.04905}\\
+MLP & 0.00620 & 0.02066 & 0.07054\\
+CNN & 0.00436 & 0.01615 & 0.07449$^\dagger$\\
+MLP (aug) & 0.00451 & 0.02034 & 0.07193\\
+CNN (aug) & 0.00365 & 0.01642 & 0.05986\\
+\midrule
+best / MWPM & 1.10$\times$ & 1.14$\times$ & 1.22$\times$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\columnwidth]{ler_vs_noise.png}
+\caption{Logical error rate vs.\ physical error rate at $d=5$, each decoder trained at the test rate (dashed: noise-augmented). MWPM is lowest everywhere. The networks are within 10--22\% of it, and logistic regression sits on the class prior.}
+\label{fig:d5}
+\end{figure}
+
+\textbf{Distance 5.} Here MWPM wins at every noise rate (Table~\ref{tab:d5}, Fig.~\ref{fig:d5}). The best learned decoder, always a CNN, makes 1.10--1.22$\times$ as many errors as MWPM. Two details matter for interpretation. First, the CNN's seed spread at $d=5$ is large: $\pm0.002$, or 11\% of its mean, against $<$\,2\% at $d=3$. One CNN seed (0.0161) is within 14\% of MWPM, and the seed mean (0.0180) is 27\% above it. Second, the noise-augmented models are as good as or better than the dedicated single-rate ones at $p=0.003$, even though they saw only one third as many $p=0.003$ samples. We return to this in Section~\ref{sec:drift}.
+
+\begin{table}[t]
+\caption{Classification metrics at $p=0.005$ (positive = logical flip).}
+\label{tab:cls}
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+$d$ & Decoder & Prec. & Recall & $F_1$ & ROC-AUC & PR-AUC\\
+\midrule
+\multirow{4}{*}{3} & Logistic reg. & 0.315 & 0.107 & 0.159 & 0.879 & 0.375\\
+ & MWPM & 0.927 & 0.903 & 0.915 & -- & --\\
+ & MLP & 0.938 & 0.907 & 0.923 & 0.9946 & 0.967\\
+ & CNN & 0.942 & 0.905 & 0.923 & 0.9944 & 0.966\\
+\midrule
+\multirow{4}{*}{5} & Logistic reg. & 0.456 & 0.139 & 0.213 & 0.762 & 0.412\\
+ & MWPM & 0.969 & 0.969 & 0.969 & -- & --\\
+ & MLP & 0.957 & 0.953 & 0.955 & 0.9971 & 0.991\\
+ & CNN & 0.965 & 0.965 & 0.965 & 0.9978 & 0.994\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:cls} gives the same comparison as a classifier would be judged. The networks' ROC-AUC exceeds 0.994, so their ranking of samples is excellent. The remaining errors are a small set of genuinely ambiguous syndromes near the decision boundary, which is where MWPM's exact noise model helps. At $d=3$ the CNN beats MWPM on both precision and recall, so it makes fewer false alarms \emph{and} fewer misses.
+
+\textbf{Speed.} With batched decoding of $10^6$ shots at $d=5$, $p=0.005$, the MLP takes 0.34\,\textmu s per shot (GPU), MWPM 2.57\,\textmu s (CPU) and the CNN 2.67\,\textmu s (GPU). These throughput figures include host-to-device transfer. They are not real-time latencies.
+
+\subsection{RQ2: Data or capacity?}
+\label{sec:data}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\columnwidth]{capacity.png}
+\caption{MLP width sweep without dropout at $p=0.005$ (development run). At $d=5$ (right), widening drives \emph{training} error down to MWPM's level, but test error levels off near 0.028: the train--test gap of an overfitting, data-limited model.}
+\label{fig:capacity}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{projection.png}
+\caption{Left: test error vs.\ training-set size at $d=5$, $p=0.005$ (dots: measured, 15-epoch cap), with power-law fits to the last 3--5 points (bands span the fits). Right: same architecture and data at $p=0.003$, trained with a 15-epoch cap vs.\ to convergence with tuned hyperparameters. Converged training is 20\% (MLP) and 45\% (CNN) better.}
+\label{fig:proj}
+\end{figure*}
+
+Three independent diagnostics agree that the $d=5$ networks are limited by data.
+\emph{(i) Capacity.} Widening the MLP from 32 to 1024 units lowers training error to MWPM's level, but test error stops improving near 0.028 (Fig.~\ref{fig:capacity}). The model can represent a decoder as good as MWPM on its training set. What it cannot do is generalize from 2M samples, which is why dropout helps (0.0207 with tuned dropout, against 0.028 without).
+\emph{(ii) Learning curve.} Test error falls steadily from 50k to 2M samples with no sign of levelling (Fig.~\ref{fig:proj}, left). Power-law fits $\ler\approx aN^{-b}$, with $b=0.31$--$0.49$, cross MWPM at about 6--7M samples for the MLP and 9--14M for the CNN. This is the same order as the $10^7$--$10^8$ samples used by published neural decoders~\cite{bausch2024,lange2023gnn}, and it is consistent with empirical scaling laws~\cite{hestness2017}.
+\emph{(iii) Training to convergence.} Training the same model on the same data to convergence cuts the $d=5$ error by 20--45\% (Fig.~\ref{fig:proj}, right). The fully trained $d=5$ CNN at 2M samples (0.0162) already sits well below the capped learning curve's 2M point (0.0244).
+
+We stress that the projection is an \emph{extrapolation, not a measurement}. It assumes no error floor, which is optimistic. Its points were trained with a cap, which is pessimistic because it inflates them. The direction of the conclusion, more data rather than larger models, rests on the measured diagnostics (i) and (iii).
+
+\subsection{RQ3: Noise drift}
+\label{sec:drift}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{noise_drift.png}
+\caption{Noise drift at $d=5$. Each line is a decoder trained (MWPM: calibrated) at one noise rate and tested at all three. MWPM's lines coincide. The MLP trained at $p=0.003$ is 34--36\% worse at higher noise. The mixture-trained models (dashed) track the best single-rate model at every $p$.}
+\label{fig:drift}
+\end{figure*}
+
+MWPM is nearly insensitive to a mis-specified noise rate (Fig.~\ref{fig:drift}). Across all nine calibration/test combinations at $d=5$, its error stays within 7\% of the correctly calibrated value. This is expected: uniform noise rescales all edge weights together, so the minimum-weight matching barely changes.
+
+The networks are not insensitive, and the effect is \emph{asymmetric}. A model trained at low noise and tested at higher noise degrades. The $d=5$ MLP trained at $p=0.003$ scores 0.0278 at $p=0.005$ and 0.0945 at $p=0.008$, 36\% and 34\% worse than the best model at those rates. The CNN degrades by 22--25\%. In the other direction, training at higher noise transfers well \emph{downward}: the MLP and CNN trained at $p=0.005$ are the best single-rate models at $p=0.003$, at 0.00447 and 0.00350. They beat the models trained at $p=0.003$ itself, which score 0.00620 and 0.00436. Our explanation is that at low $p$ most syndromes are trivial, so a fixed sample budget contains fewer informative examples, which are high-weight syndromes near the decision boundary. Training at higher noise supplies more of them.
+
+The noise-augmented models exploit exactly this. With the same total budget, they come within 4.2\% (CNN) and 2.0\% (MLP) of the best single-rate model at \emph{every} noise rate. This makes mixture training a cheap and effective defence against noise drift.
+
+\subsection{RQ4: Physically realizable adversarial faults}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.66\columnwidth]{attack.png}
+\caption{$d=5$, $p=0.005$, 1,000 test samples (s.e.\ $\le$\,0.016). Top: targeted faults. Solid lines: white-box attack on each network. Diamond: MWPM's own exhaustive worst single fault. Squares: MWPM on the inputs crafted against the MLP. Bottom: random extra faults.}
+\label{fig:attack}
+\end{figure}
+
+On clean inputs, all decoders fail on 2--3\% of the attacked subset. With \emph{one} targeted fault, the $d=5$ MLP fails on 62\% of samples and the CNN on 61\% (Fig.~\ref{fig:attack}). MWPM fails on 44\% under its own exhaustively found worst fault. Because the $k=1$ search is exact for both, this is a like-for-like comparison of worst-case vulnerability. The networks are roughly 1.4$\times$ as fragile. Two targeted faults break the networks on 96--100\% of samples.
+
+Three further observations sharpen the picture. (1) \emph{Random} faults are mild: one random extra fault raises the error rate to only 3.5\% (MWPM) and 4.2--5.1\% (networks). The vulnerability is therefore specific to worst-case placement, not to extra noise in general. (2) Faults crafted against a network transfer only partially to MWPM: 34--35\% at $k=1$ and 72--86\% at $k=2$. The networks' blind spots partly overlap with MWPM's, which reflects the code's own geometry, but they also have blind spots of their own. (3) \emph{Noise augmentation gives no protection.} The augmented models fail on 60--62\% at $k=1$, the same as their single-rate counterparts. Augmentation widens the training distribution, but it does not change the worst case inside it.
+
+At $d=3$ the same pattern holds at $k=1$ (networks 47--49\%, MWPM 42\%), and two faults break \emph{every} decoder, MWPM included. That is a property of a distance-3 code, which can only guarantee correction of a single fault, not a weakness of any decoder.
+
+%======================================================================
+\section{Discussion}
+%======================================================================
+The four answers fit together. On a small code, a plain MLP beats MWPM even though MWPM is given the true noise model (RQ1). This shows that a learned $P(y\mid x)$ recovers the information matching throws away. On the larger code, the same models are data-limited, not capacity-limited (RQ2). The input space grows from $2^{24}$ to $2^{120}$, while the informative region of it remains rare. This matches the practice of recent hardware-scale decoders, which train on $10^8$ simulated samples before fine-tuning~\cite{bausch2024}.
+
+The robustness results separate two kinds of failure. Average-case distribution shift (RQ3) is a data-coverage problem, and data fixes it: training on a mixture costs nothing and recovers the lost accuracy. Worst-case failure (RQ4) is not fixed by more varied data, because the attacker searches for the decision boundary rather than sampling near it. Matching inherits a degree of worst-case robustness from its combinatorial structure, since its decisions are a function of fault distance. A network has no such guarantee unless it is trained for it. Adversarial training~\cite{madry2018} over the physical fault set is therefore the natural next step. Because the threat set is finite and enumerable (1,677 faults at $d=5$), the inner maximization can be solved exactly at $k=1$.
+
+\textbf{Limitations.} (i) The $d=5$ results use one seed per configuration except at $p=0.005$, and the CNN's seed variance there is large. (ii) Four $d=5$ runs stopped on a wall-clock budget, including the dedicated $p=0.008$ CNN, which is why the $p=0.005$-trained CNN beats it at $p=0.008$. Their numbers are pessimistic. (iii) Several selected hyperparameters lie on the edge of the grid, so better values may lie outside it. (iv) MWPM is attacked exhaustively only at $k=1$; its $k\ge2$ numbers are transfer attacks and are therefore optimistic for MWPM. (v) We use one noise model (uniform circuit-level depolarizing), codes up to $d=5$, and simulated data only. Real devices have correlated, non-uniform and drifting noise, where learned decoders are expected to gain the most~\cite{bausch2024}. (vi) The data requirement in Section~\ref{sec:data} is an extrapolation.
+
+%======================================================================
+\section{Conclusion}
+%======================================================================
+We framed quantum error-correction decoding as imbalanced binary classification with a 0--1 objective and evaluated learned decoders against matching on accuracy, data requirements and two kinds of robustness. Learned decoders beat matching on the distance-3 code by about 10\%. On the distance-5 code they trail by 10--22\%, a gap our diagnostics attribute to training data. Their weaknesses are robustness, not accuracy. They are sensitive to an upward shift in noise rate, which mixture training cures. They are markedly more vulnerable than matching to a single worst-case physical fault, which mixture training does not cure. Accuracy benchmarks alone therefore overstate how ready learned decoders are for deployment. We recommend reporting physically constrained worst-case error rates alongside them.
+
+\textbf{Reproducibility.} Code, configurations, raw metrics and figures are in the repository linked above; \texttt{run.py} with \texttt{configs/final.json}, \texttt{final\_d5.json} and \texttt{small.json} regenerates every number in this paper.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

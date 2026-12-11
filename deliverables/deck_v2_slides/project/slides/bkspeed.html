@@ -1,0 +1,18 @@
+<section id="bkspeed">
+<p class="eb">Backup · Speed</p>
+<h2>How fast is each decoder?</h2>
+<div class="bkrow" style="flex:1;align-items:center;justify-content:center;gap:72px">
+<table>
+<tr><th>Decoder</th><th>Small chip</th><th>Bigger chip</th></tr>
+<tr><td class="m">MWPM</td><td>0.33 µs</td><td>2.57 µs</td></tr>
+<tr><td class="m">MLP</td><td class="best">0.08 µs</td><td class="best">0.34 µs</td></tr>
+<tr><td class="m">CNN</td><td>0.80 µs</td><td>2.67 µs</td></tr>
+</table>
+<div class="bkcol" style="width:640px;gap:24px">
+<p>Time per decode, batched, on CPU, our machine.</p>
+<p>The MLP is the fastest: one matrix-multiply pass per sample.</p>
+<p>Real chips need answers in about 1 µs, so speed matters as much as accuracy.</p>
+</div>
+</div>
+<aside>Backup. Decoding speed.</aside>
+</section>

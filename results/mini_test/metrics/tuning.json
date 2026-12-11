@@ -1,0 +1,128 @@
+{
+  "grid": {
+    "lr": [
+      0.001,
+      0.003
+    ],
+    "dropout": [
+      0.0,
+      0.1
+    ]
+  },
+  "rows": [
+    {
+      "kind": "mlp",
+      "d": 3,
+      "p": 0.005,
+      "n_train": 20000,
+      "lr": 0.001,
+      "dropout": 0.0,
+      "val_loss": 0.08149541914463043,
+      "val_ler": 0.027,
+      "train_ler": 0.0134,
+      "epochs_run": 30,
+      "converged": false
+    },
+    {
+      "kind": "mlp",
+      "d": 3,
+      "p": 0.005,
+      "n_train": 20000,
+      "lr": 0.001,
+      "dropout": 0.1,
+      "val_loss": 0.07663824409246445,
+      "val_ler": 0.0258,
+      "train_ler": 0.0172,
+      "epochs_run": 23,
+      "converged": true
+    },
+    {
+      "kind": "mlp",
+      "d": 3,
+      "p": 0.005,
+      "n_train": 20000,
+      "lr": 0.003,
+      "dropout": 0.0,
+      "val_loss": 0.07759822905063629,
+      "val_ler": 0.025,
+      "train_ler": 0.0117,
+      "epochs_run": 14,
+      "converged": true
+    },
+    {
+      "kind": "mlp",
+      "d": 3,
+      "p": 0.005,
+      "n_train": 20000,
+      "lr": 0.003,
+      "dropout": 0.1,
+      "val_loss": 0.07553187012672424,
+      "val_ler": 0.025,
+      "train_ler": 0.0135,
+      "epochs_run": 15,
+      "converged": true
+    },
+    {
+      "kind": "cnn",
+      "d": 3,
+      "p": 0.005,
+      "n_train": 20000,
+      "lr": 0.001,
+      "dropout": 0.0,
+      "val_loss": 0.0749712884426117,
+      "val_ler": 0.0308,
+      "train_ler": 0.0241,
+      "epochs_run": 30,
+      "converged": false
+    },
+    {
+      "kind": "cnn",
+      "d": 3,
+      "p": 0.005,
+      "n_train": 20000,
+      "lr": 0.001,
+      "dropout": 0.1,
+      "val_loss": 0.0763525515794754,
+      "val_ler": 0.029,
+      "train_ler": 0.0213,
+      "epochs_run": 30,
+      "converged": false
+    },
+    {
+      "kind": "cnn",
+      "d": 3,
+      "p": 0.005,
+      "n_train": 20000,
+      "lr": 0.003,
+      "dropout": 0.0,
+      "val_loss": 0.07270105928182602,
+      "val_ler": 0.0246,
+      "train_ler": 0.01385,
+      "epochs_run": 18,
+      "converged": true
+    },
+    {
+      "kind": "cnn",
+      "d": 3,
+      "p": 0.005,
+      "n_train": 20000,
+      "lr": 0.003,
+      "dropout": 0.1,
+      "val_loss": 0.07369338721036911,
+      "val_ler": 0.024,
+      "train_ler": 0.00905,
+      "epochs_run": 26,
+      "converged": true
+    }
+  ],
+  "best": {
+    "mlp:3": {
+      "lr": 0.003,
+      "dropout": 0.1
+    },
+    "cnn:3": {
+      "lr": 0.003,
+      "dropout": 0.0
+    }
+  }
+}

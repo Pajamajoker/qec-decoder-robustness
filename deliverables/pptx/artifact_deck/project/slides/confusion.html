@@ -1,0 +1,14 @@
+<section id="confusion">
+<p class="eyebrow">Result 1 · Where the mistakes are</p>
+<h2>Confusion matrices: what kind of mistakes each model makes</h2>
+<div style="display:flex; gap:48px; align-items:flex-start">
+<img src="/_blob/e6266172dd7fb6513b19192d63d1fe16" alt="Confusion matrices for MWPM, MLP and CNN at p = 0.5%: small chip on top, bigger chip below; counts out of 1M test rows" style="width:1000px; height:658px; object-fit:contain">
+<div class="col" style="flex:1; gap:24px">
+<div class="card"><p><b>False positive:</b> says “flipped” when it was not. The fix itself then flips the bit.</p></div>
+<div class="card"><p><b>False negative:</b> misses a real flip. The error stays.</p></div>
+<div class="card soft"><p>Both end in a wrong bit, so both count equally. <b>Small chip:</b> the CNN cuts both kinds (1,675 fewer FP, 185 fewer FN than MWPM), so it is a real gain, not a threshold trade-off.</p></div>
+</div>
+</div>
+<p class="source">Top row: small chip · bottom row: bigger chip · p = 0.5% · counts out of 1M test rows</p>
+<aside>About 30 seconds. Each matrix shows where a model goes wrong. A false positive means the model says flipped when it was not, so the “fix” itself breaks the bit. A false negative means a real flip was missed. Both give a wrong final bit, which is why error rate is our main metric. On the small chip the CNN reduces both kinds of mistake, so the improvement is real and not just a different threshold. On the bigger chip it has more of both.</aside>
+</section>

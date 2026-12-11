@@ -1,0 +1,11 @@
+<section id="drift">
+<p class="eyebrow">Result 2 · Robustness test A</p>
+<h2>Distribution shift: what if the noise level changes?</h2>
+<div class="wwh" style="margin-bottom:32px">
+<p class="k">Why</p><p>A real chip’s noise level drifts over time (temperature, recalibration). A decoder trained at one p may be used at another.</p>
+<p class="k">How</p><p>Train at one noise level, test at all three (bigger chip). Compare each cell with MWPM that knows the true noise.</p>
+</div>
+<img src="/_blob/7deb8105860a12e37669f2a6e8ddfe2a" alt="Heatmaps for the bigger chip: error relative to MWPM by training noise (rows) and test noise (columns), for MWPM, MLP and CNN; networks get much worse off the diagonal" style="width:1275px; height:440px; object-fit:contain; align-self:center">
+<p class="source">Rows = noise level used for training · columns = noise level at test · boxed = trained on the right noise · darker = worse</p>
+<aside>About 30 seconds. First robustness test. In a real lab the noise level drifts, so a decoder trained at one noise level may run at another. This is distribution shift. We train each model at one noise level and test it at all three. Each cell shows the error compared with MWPM that knows the true noise. Rows are the training noise, columns the test noise, and darker means worse.</aside>
+</section>

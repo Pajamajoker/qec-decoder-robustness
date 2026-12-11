@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+data/
+results/*/models/
+*.zip
+paper/*.aux
+paper/*.log
+paper/*.bbl
+paper/*.blg
+paper/*.out
+# superseded draft (d=5 numbers out of date; see paper/) and personal speaking notes
+deliverables/report/
+deliverables/presentation_script.*

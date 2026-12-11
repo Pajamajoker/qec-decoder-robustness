@@ -1,0 +1,15 @@
+<section id="problem">
+<p class="eyebrow">The problem</p>
+<h2>Quantum chips make errors; a normal computer must catch them</h2>
+<div style="display:flex; gap:16px">
+<div class="step chip fade-in"><h3>1 · Quantum chip</h3><p>Stores data in qubits. Qubits are noisy, so bits flip on their own.</p></div>
+<x-shape kind="arrow-right" class="arrow" style="background:#6C4AB6"></x-shape>
+<div class="step clue fade-in" style="animation-delay:0.15s"><h3>2 · Parity checks</h3><p>We cannot read the data directly; reading it destroys it. We can only read check bits, like parity bits in ECC memory.</p></div>
+<x-shape kind="arrow-right" class="arrow" style="background:#6C4AB6"></x-shape>
+<div class="step dec fade-in" style="animation-delay:0.3s"><h3>3 · Normal computer</h3><p>Reads the check bits and decides: did the data flip? If yes, it sends the fix back to the chip.</p></div>
+</div>
+<div class="card soft fade-in" style="animation-delay:0.45s; margin-top:auto">
+<p><span class="kicker">For ML:</span> the decoder is just a function f(check bits) → {0, 1}. That makes it a <b>binary classifier</b>. The next slide shows exactly what x and y are.</p>
+</div>
+<aside>About 30 seconds. Qubits are noisy, so stored bits flip on their own. We cannot look at the data directly, because measuring it destroys it. What we can read are check bits, similar to parity bits in ECC memory. A normal computer reads these check bits, decides whether the data flipped, and sends the fix back. So the decoder is a function from check bits to one bit: a binary classifier.</aside>
+</section>

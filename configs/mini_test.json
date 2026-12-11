@@ -1,0 +1,142 @@
+{
+  "name": "mini_test",
+  "seed": 0,
+  "threads": 8,
+  "distances": [
+    3,
+    5
+  ],
+  "noise": [
+    0.003,
+    0.005,
+    0.008
+  ],
+  "n_train": 20000,
+  "n_val": 5000,
+  "n_test": 20000,
+  "models": [
+    "mlp",
+    "cnn"
+  ],
+  "logreg": {
+    "C": 1.0,
+    "max_train": 50000
+  },
+  "mlp": {
+    "hidden": {
+      "3": 128,
+      "5": 256
+    },
+    "depth": 3,
+    "dropout": 0.1
+  },
+  "cnn": {
+    "channels": [
+      16,
+      32
+    ],
+    "hidden": 128,
+    "dropout": 0.1
+  },
+  "train": {
+    "epochs": 30,
+    "batch": 512,
+    "lr": 0.001,
+    "weight_decay": 1e-05,
+    "patience": 4,
+    "lr_patience": 1,
+    "lr_factor": 0.5,
+    "pos_weight": 1.0
+  },
+  "augment": {
+    "enabled": true
+  },
+  "capacity": {
+    "p": 0.005,
+    "hidden": [
+      16,
+      64,
+      256
+    ],
+    "depth": 3,
+    "dropout": 0.0
+  },
+  "attack": {
+    "p": 0.005,
+    "n_samples": 100,
+    "k_max": 3,
+    "chunk": 16
+  },
+  "datasize": {
+    "distances": [
+      5
+    ],
+    "p": 0.005,
+    "sizes": [
+      5000,
+      10000,
+      20000
+    ],
+    "kinds": [
+      "mlp",
+      "cnn"
+    ],
+    "max_epochs": 100
+  },
+  "stage_order": [
+    "data",
+    "tune",
+    "train",
+    "eval",
+    "attack",
+    "plots",
+    "datasize",
+    "seeds",
+    "capacity",
+    "plots"
+  ],
+  "tune": {
+    "p": 0.005,
+    "grid": {
+      "lr": [
+        0.001,
+        0.003
+      ],
+      "dropout": [
+        0.0,
+        0.1
+      ]
+    },
+    "max_epochs": 30,
+    "targets": [
+      {
+        "kind": "mlp",
+        "d": 3
+      },
+      {
+        "kind": "cnn",
+        "d": 3
+      }
+    ],
+    "share": {
+      "mlp:5": "mlp:3",
+      "cnn:5": "cnn:3"
+    }
+  },
+  "seeds": {
+    "distances": [
+      3
+    ],
+    "p": [
+      0.005
+    ],
+    "kinds": [
+      "mlp",
+      "cnn"
+    ],
+    "seeds": [
+      1,
+      2
+    ]
+  }
+}

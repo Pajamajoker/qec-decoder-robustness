@@ -1,0 +1,11 @@
+<section id="bktuning">
+<p class="eb">Backup · Tuning and regularisation</p>
+<h2>Hyperparameters chosen on validation only</h2>
+<div class="bkcol">
+<p style="font-size:26px"><b>Grid search:</b> learning rate {0.0003, 0.001, 0.003} × dropout {0, 0.1, 0.2}, picked by validation loss (so not always the lowest error cell). Bigger-chip CNN: 4 cells only, for time.</p>
+<p style="font-size:26px"><b>Always on:</b> weight decay 1e-5 (L2) · early stopping, patience 4 · learning rate halved after 1 epoch without improvement · batch 1024 · Adam.</p>
+<p style="font-size:26px"><b>Capacity:</b> MLP 3 layers × 256 (small chip) / 512 (bigger); CNN 2 conv layers × 32 channels. Wider MLPs (1024) only overfit.</p>
+</div>
+<img class="plot" src="/_blob/aed7fc408f1230b71d6c1aeefa09cb88" alt="Validation error for each learning rate and dropout pair, for CNN and MLP on both chips, with the chosen setting marked" style="width:1560px;height:406px;margin-top:24px;align-self:center">
+<aside>Backup. How hyperparameters were chosen, and the regularisation used.</aside>
+</section>

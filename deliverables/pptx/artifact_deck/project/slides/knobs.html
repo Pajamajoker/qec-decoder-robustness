@@ -1,0 +1,20 @@
+<section id="knobs">
+<p class="eyebrow">Experiment design</p>
+<h2>The two settings we vary: chip size and noise level</h2>
+<div class="cards3" style="flex:1">
+<div class="card col">
+<h3 style="color:#6C4AB6">Chip size, called d</h3>
+<p><b>What:</b> how many qubits store the bit (like the number of copies in the toy). Real codes use a 2D grid of qubits and repeat the checks for d rounds.</p>
+<p><b>Why it matters:</b> bigger d means more check bits, so more errors can be corrected. Real quantum computers need big d.</p>
+<p><b>Ours:</b> small chip d = 3 → 24 check bits; bigger chip d = 5 → 120 check bits.</p>
+</div>
+<div class="card col">
+<h3 style="color:#6C4AB6">Noise level, called p</h3>
+<p><b>What:</b> the chance that any single operation on the chip (a gate or a measurement) goes wrong.</p>
+<p><b>Why it matters:</b> higher p means more errors per run, so the task gets harder.</p>
+<p><b>Ours:</b> p = 0.3%, 0.5% and 0.8%, which is typical of today’s hardware.</p>
+</div>
+</div>
+<p class="note" style="margin-top:24px">Every result is reported for each of the 2 × 3 = 6 combinations.</p>
+<aside>About 30 seconds. Two words will come up again and again. d is the size of the code: how many qubits store our one bit. Bigger d means more check bits and more errors can be fixed, and real quantum computers need big d. We use d = 3, which gives 24 check bits, and d = 5, which gives 120. p is the noise level: the chance that any single operation fails. We use 0.3, 0.5 and 0.8 percent.</aside>
+</section>

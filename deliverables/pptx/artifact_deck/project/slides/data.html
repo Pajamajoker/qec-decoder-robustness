@@ -1,0 +1,18 @@
+<section id="data">
+<p class="eyebrow">Dataset</p>
+<h2>How we built the dataset</h2>
+<div class="wwh" style="margin-bottom:36px">
+<p class="k">What</p><p>One labelled (x, y) pair per simulated run of the chip. x = check bits, y = did the stored bit flip.</p>
+<p class="k">How</p><p>Stim, a standard quantum-circuit simulator, runs the chip with random errors at the chosen noise level. It knows which errors happened, so y is exact.</p>
+<p class="k">Why</p><p>Real hardware data is scarce and unlabelled; simulation gives unlimited, perfectly labelled data.</p>
+</div>
+<table style="width:1300px">
+<tr><th></th><th>Small chip (d = 3)</th><th>Bigger chip (d = 5)</th></tr>
+<tr><td>Input x</td><td>24 bits</td><td>120 bits</td></tr>
+<tr><td>Training rows</td><td>1,000,000</td><td>2,000,000</td></tr>
+<tr><td>Validation rows</td><td>100,000</td><td>100,000</td></tr>
+<tr><td>Test rows (held out)</td><td>1,000,000</td><td>1,000,000</td></tr>
+</table>
+<p class="source">For each of the 3 noise levels · separate random seeds per split · the test set is used only once, at the end</p>
+<aside>About 30 seconds. Each row is one simulated run of the chip. Stim injects random errors at the chosen noise level, records the check bits as x, and since it knows what really happened, it gives the exact label y. We use simulation because real hardware data is limited and has no labels. Train, validation and test come from different random seeds, and the test set is used only once, at the end. One million test rows means each error rate is accurate to about 1 to 2 percent.</aside>
+</section>

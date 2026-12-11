@@ -1,0 +1,11 @@
+<section id="findings" class="dark">
+<p class="eyebrow">Findings</p>
+<h2>What we learned</h2>
+<div class="find fade-in"><div class="num">1</div><div><h3>Small chip: ML beats the standard algorithm</h3><p>About 10% fewer mistakes than MWPM at every noise level, better F1 too, and stable across seeds.</p></div></div>
+<div class="find fade-in" style="animation-delay:0.1s"><div class="num">2</div><div><h3>Bigger chip: close, but needs more data</h3><p>CNN makes 14% more mistakes than MWPM. Error was still falling at 2M rows; bigger models only overfit.</p></div></div>
+<div class="find fade-in" style="animation-delay:0.2s"><div class="num">3</div><div><h3>A linear model is not enough</h3><p>Logistic regression is no better than always-0, because the problem is XOR-like.</p></div></div>
+<div class="find fade-in" style="animation-delay:0.3s"><div class="num">4</div><div><h3>ML decoders are brittle</h3><p>Up to 34% worse when the noise changes; one worst-case error fools them 61% of the time vs 44% for MWPM.</p></div></div>
+<div class="find fade-in" style="animation-delay:0.4s"><div class="num">5</div><div><h3>Mixed-noise training is only a partial fix</h3><p>It solves distribution shift, but not the worst-case errors.</p></div></div>
+<p class="source">Limits: simulated data only · chips up to 120 check bits · a few bigger-chip models were stopped by a time limit</p>
+<aside>About 30 seconds. Five points. On the small chip, ML wins on every metric. On the bigger chip it is close but needs more data. A linear model is not enough because the problem is XOR-like. ML decoders are brittle, under noise changes and worst-case errors. Mixed-noise training fixes the first but not the second. Thank you.</aside>
+</section>

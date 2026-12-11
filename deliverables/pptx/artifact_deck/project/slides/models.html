@@ -1,0 +1,15 @@
+<section id="models">
+<p class="eyebrow">Our models</p>
+<h2>Two neural networks, each with a different idea</h2>
+<div class="cards3" style="flex:1">
+<div class="card col"><h3><span style="color:#D9561F">●</span> MLP (fully connected network)</h3>
+<p><b>What:</b> 3 hidden layers with ReLU (256 units for the small chip, 512 for the bigger one), dropout, and a sigmoid output.</p>
+<p><b>Why:</b> a general non-linear learner. The input is small (24–120 bits), so it can learn the whole mapping from x to P(y = 1).</p>
+<p><b>Expect:</b> works, and is the fastest to run.</p></div>
+<div class="card col"><h3><span style="color:#138A60">●</span> 3D CNN (convolutional network)</h3>
+<p><b>What:</b> the check bits laid out as a 3D grid (round × row × column), 2 Conv3d layers with 32 filters, then a dense layer.</p>
+<p><b>Why:</b> one error only changes check bits <b>next to it</b>, in space and in time. A small filter that slides over the grid finds these local patterns, like edge detectors in an image CNN.</p>
+<p><b>Expect:</b> better accuracy from the same data.</p></div>
+</div>
+<aside>About 35 seconds. Our first model is a plain MLP: three hidden layers, ReLU and dropout. The input is small, so it can learn the full function. The second is a 3D CNN. The idea is locality: one error only changes check bits right next to it, in space and in the next round. So we place the bits on a 3D grid and use small sliding filters, exactly like an image CNN looks for local edges. This built-in prior should help it learn from the same data.</aside>
+</section>

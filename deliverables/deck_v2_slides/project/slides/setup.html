@@ -1,0 +1,45 @@
+<section id="setup">
+<p class="eb">Setup</p>
+<h2>Data, baselines and our models</h2>
+<div class="cards">
+<div class="card">
+<h3>Data</h3>
+<p>Simulated with Stim: exact labels for free.</p>
+<p><b>2 chip sizes</b> (24 / 120 bits) × <b>3 noise levels</b> (0.3–0.8%)</p>
+<div class="split"><div class="a"><p>Train 1–2M</p></div><div class="v"></div><div class="t"><p>Test 1M</p></div></div>
+<p class="note">Only 7–31% of rows have y = 1, so we also check F1.</p>
+</div>
+<div class="card fragment" data-fragment-index="1">
+<h3>Baselines</h3>
+<p><b>Always-0</b>: majority class</p>
+<div style="display:flex;gap:16px;align-items:center">
+<p class="lr"><b>Logistic regression</b>: one straight line. The label is XOR-like, so it <b>fails</b> (and it did). No line splits the 1s from the 0s →</p>
+<svg width="180" height="160" viewBox="0 0 190 170" aria-label="XOR: points (0,0) and (1,1) are class 0, (0,1) and (1,0) are class 1; no straight line separates them" style="flex:none;width:180px;height:160px">
+<line x1="28" y1="146" x2="182" y2="146" stroke="#6B7080" stroke-width="2"/><line x1="28" y1="146" x2="28" y2="10" stroke="#6B7080" stroke-width="2"/>
+<text x="172" y="166" font-size="16" fill="#6B7080">x₁</text><text x="4" y="20" font-size="16" fill="#6B7080">x₂</text>
+<line x1="34" y1="166" x2="186" y2="20" stroke="#6C4AB6" stroke-width="3" stroke-dasharray="7 6"/>
+<circle cx="56" cy="124" r="15" fill="#FFFFFF" stroke="#1B2540" stroke-width="3"/><text x="56" y="130" text-anchor="middle" font-size="16" font-weight="700" fill="#1B2540">0</text>
+<circle cx="154" cy="34" r="15" fill="#FFFFFF" stroke="#1B2540" stroke-width="3"/><text x="154" y="40" text-anchor="middle" font-size="16" font-weight="700" fill="#1B2540">0</text>
+<circle cx="56" cy="34" r="15" fill="#D7263D"/><text x="56" y="40" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF">1</text>
+<circle cx="154" cy="124" r="15" fill="#D7263D"/><text x="154" y="130" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF">1</text>
+</svg>
+</div>
+<div class="mwbox"><p><b style="color:#2A78D6">MWPM</b>: standard algorithm, picks the fewest errors that explain x. <b>The one to beat.</b></p></div>
+</div>
+<div class="card fragment" data-fragment-index="2">
+<h3>Our models</h3>
+<p><b style="color:#D9561F">MLP</b>: 3 hidden ReLU layers</p>
+<p><b style="color:#138A60">3D CNN</b>: check bits on a grid; a small sliding filter finds local error patterns</p>
+<div class="grid">
+<div></div><div></div><div></div><div class="o"></div><div class="o"></div><div></div><div></div><div></div>
+<div></div><div></div><div></div><div class="o"></div><div class="o"></div><div></div><div></div><div></div>
+<div></div><div></div><div></div><div></div><div class="o"></div><div></div><div></div><div></div>
+<div></div><div></div><div></div><div></div><div></div><div class="o"></div><div></div><div></div>
+<div></div><div></div><div></div><div></div><div></div><div class="o"></div><div class="o"></div><div></div>
+<div></div><div></div><div></div><div></div><div></div><div class="o"></div><div></div><div></div>
+<div class="win"></div>
+</div>
+</div>
+</div>
+<aside>About 40 seconds. The data comes from a simulator, so labels are exact: two chip sizes, three noise levels, one to two million training rows and a million held-out test rows. Flips are rare, so we also check F1. Baselines: always zero; logistic regression, which draws one straight line and so cannot learn an XOR-like label, and indeed it failed; and MWPM, the standard algorithm, which picks the smallest set of errors explaining the check bits. Our models: an MLP and a 3D CNN, which slides a small filter over the grid of check bits, like an image CNN.</aside>
+</section>

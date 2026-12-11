@@ -9,6 +9,13 @@
 \usepackage{xcolor}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepgfplotslibrary{groupplots}
+\definecolor{mwpm}{HTML}{2A7BDE}
+\definecolor{mlp}{HTML}{F37032}
+\definecolor{cnn}{HTML}{12B886}
+\definecolor{logreg}{HTML}{F5A800}
 
 \graphicspath{{figures/}}
 \newcommand{\ler}{\mathrm{LER}}
@@ -255,8 +262,8 @@ The noise-augmented models exploit exactly this. With the same total budget, the
 \subsection{RQ4: Physically realizable adversarial faults}
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.66\columnwidth]{attack.png}
-\caption{$d=5$, $p=0.005$, 1,000 test samples (s.e.\ $\le$\,0.016). Top: targeted faults. Solid lines: white-box attack on each network. Diamond: MWPM's own exhaustive worst single fault. Squares: MWPM on the inputs crafted against the MLP. Bottom: random extra faults.}
+\input{fig_attack.tex}
+\caption{$d=5$, $p=0.005$, 1,000 test samples (s.e.\ $\le$\,0.016). Left: targeted faults (white-box attack on each network; diamond: MWPM's own exhaustive worst single fault; squares: MWPM on the inputs crafted against the MLP). Right: random extra faults; note the different $y$-scale.}
 \label{fig:attack}
 \end{figure}
 

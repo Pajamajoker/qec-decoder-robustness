@@ -39,14 +39,14 @@ Seeds at d=5, p=0.005: MLP 0.02059 ± 0.00048, CNN 0.01803 ± 0.00196.
 
 **Data, not capacity, limits d=5.**
 - A wider MLP drives training error down to MWPM's level, but test error plateaus near 0.028 (`small/figures/capacity.png`).
-- Training to convergence instead of a 15-epoch cap cuts d=5, p=0.003 error by 20% (MLP) and 45% (CNN).
+- Training to convergence with tuned hyperparameters, instead of a 15-epoch cap, cuts d=5, p=0.003 error by 20% (MLP) and 45% (CNN).
 - **PROJECTED:** power-law fits to the learning curve cross MWPM at about 6-7M samples (MLP) and
   9-14M (CNN) at d=5, p=0.005 (`final/metrics/projection.json`). This assumes no error floor
   (optimistic). The fitted points were capped (pessimistic).
 
 **Noise drift (d=5).**
 - MWPM stays within 7% of the correctly calibrated value for any calibration/test pair.
-- The MLP trained at p=0.003 is 34-36% worse at higher p.
+- The MLP trained at p=0.003 is 34-36% worse than the best model at higher p.
 - Training at higher p transfers *down* well. Mixture (`aug`) models stay within 4.2% of the best
   single-rate model at every p.
 
